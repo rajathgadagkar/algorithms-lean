@@ -3,7 +3,7 @@
 - **Toolchain:** `leanprover/lean4:v4.36.0`
 - **External Dependencies:** None (pure Lean 4 core)
 - **Compilation Status:** Passed with exit code 0, zero warnings, zero `sorry`
-- **Verification Command:** `PATH="$HOME/.elan/bin:$PATH" lean /home/antigravity/algorithms-lean/theorems/11-longest-common-subsequence/Theorem.lean`
+- **Verification Command:** `lean theorems/11-longest-common-subsequence/Theorem.lean`
 
 ## Axiom Verification (`#print axioms`)
 

@@ -6,7 +6,7 @@
 
 ## Axiom Verification
 
-Exact output of `lean /home/antigravity/algorithms-lean/theorems/05-comparison-sorting-lower-bound/Theorem.lean`:
+Exact output of `lean theorems/05-comparison-sorting-lower-bound/Theorem.lean`:
 
 ```text
 'Algorithms.ComparisonSortingLowerBound.leaves_le_pow_depth' depends on axioms: [propext, Quot.sound]

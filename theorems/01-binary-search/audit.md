@@ -6,7 +6,7 @@
 
 ## Axiom Verification
 
-Exact output of `lean /home/antigravity/algorithms-lean/theorems/01-binary-search/Theorem.lean`:
+Exact output of `lean theorems/01-binary-search/Theorem.lean`:
 
 ```text
 'Algorithms.BinarySearch.binarySearch_sound' depends on axioms: [propext, Quot.sound]

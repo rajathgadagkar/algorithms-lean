@@ -6,7 +6,7 @@
 
 ## Axiom Verification
 
-Exact output of `lean /home/antigravity/algorithms-lean/theorems/04-quicksort/Theorem.lean`:
+Exact output of `lean theorems/04-quicksort/Theorem.lean`:
 
 ```text
 'Algorithms.Quicksort.partition_le' does not depend on any axioms

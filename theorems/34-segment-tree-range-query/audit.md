@@ -5,7 +5,7 @@
 - **Compilation Status:** Passed with exit code 0, zero warnings, zero `sorry`
 - **Verification Command:**
   ```bash
-  PATH="$HOME/.elan/bin:$PATH" lean /home/antigravity/algorithms-lean/theorems/34-segment-tree-range-query/Theorem.lean
+  lean theorems/34-segment-tree-range-query/Theorem.lean
   ```
 
 ## Axiom Audit (`#print axioms`)

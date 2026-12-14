@@ -6,7 +6,7 @@
 
 ## Axiom Verification
 
-Exact output of `lean /home/antigravity/algorithms-lean/theorems/02-insertion-sort/Theorem.lean`:
+Exact output of `lean theorems/02-insertion-sort/Theorem.lean`:
 
 ```text
 'Algorithms.InsertionSort.insertionSort_sorted' depends on axioms: [propext, Quot.sound]

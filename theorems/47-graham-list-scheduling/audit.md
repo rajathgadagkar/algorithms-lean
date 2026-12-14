@@ -5,7 +5,7 @@
 - **Compilation Status:** Passed with exit code 0, zero warnings, zero `sorry`
 - **Verification Command:**
   ```bash
-  PATH="$HOME/.elan/bin:$PATH" lean /home/antigravity/algorithms-lean/theorems/47-graham-list-scheduling/Theorem.lean
+  lean theorems/47-graham-list-scheduling/Theorem.lean
   ```
 
 ## Axiom Audit (`#print axioms`)

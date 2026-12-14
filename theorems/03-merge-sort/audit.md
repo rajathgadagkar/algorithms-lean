@@ -6,7 +6,7 @@
 
 ## Axiom Verification
 
-Exact output of `lean /home/antigravity/algorithms-lean/theorems/03-merge-sort/Theorem.lean`:
+Exact output of `lean theorems/03-merge-sort/Theorem.lean`:
 
 ```text
 'Algorithms.MergeSort.mergeSort_sorted' depends on axioms: [propext, Classical.choice, Quot.sound]
