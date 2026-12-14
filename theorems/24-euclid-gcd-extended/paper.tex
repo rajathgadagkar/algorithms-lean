@@ -1,0 +1,75 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\title{Euclidean and Extended Euclidean Algorithms: GCD, B\'ezout's Identity, and Lam\'e's Bound}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 three classical theorems on the Euclidean algorithm (Euclid ~300~BCE; Lam\'e 1844): the universal property of the greatest common divisor, B\'ezout's identity via the extended Euclidean algorithm, and Lam\'e's Fibonacci lower bound establishing the worst-case $O(\log b)$ step complexity.
+\end{abstract}
+
+\section{Algorithms}
+For $a, b \in \mathbb{N}$, define by well-founded recursion on $b$ (since $a \bmod b < b$ for $b > 0$):
+\begin{align*}
+\mathrm{euclidGcd}(a, 0) &= a, & \mathrm{euclidGcd}(a, b) &= \mathrm{euclidGcd}(b, a \bmod b), \\
+\mathrm{extGcd}(a, 0) &= (a, 1, 0), & \mathrm{extGcd}(a, b) &= \bigl(g, y', x' - \lfloor a/b \rfloor y'\bigr), \\
+\mathrm{euclidSteps}(a, 0) &= 0, & \mathrm{euclidSteps}(a, b) &= 1 + \mathrm{euclidSteps}(b, a \bmod b),
+\end{align*}
+where $(g, x', y') = \mathrm{extGcd}(b, a \bmod b)$. Let $F_0 = 0$, $F_1 = 1$, $F_{n+2} = F_{n+1} + F_n$ be the Fibonacci numbers.
+
+\section{Main Theorems}
+
+\begin{theorem}[Universal Property of GCD]
+For all $a, b, d \in \mathbb{N}$,
+\[
+d \mid \mathrm{euclidGcd}(a, b) \iff (d \mid a \land d \mid b).
+\]
+\end{theorem}
+
+\begin{proof}
+Immediate by well-founded induction on $b$ using $b \cdot \lfloor a / b \rfloor + (a \bmod b) = a$, which implies that $(a, b)$ and $(b, a \bmod b)$ have the exact same set of common divisors.
+\end{proof}
+
+\begin{theorem}[B\'ezout's Identity]
+For all $a, b \in \mathbb{N}$, if $(g, x, y) = \mathrm{extGcd}(a, b)$, then $g = \mathrm{euclidGcd}(a, b)$ and
+\[
+a x + b y = g \quad \text{in } \mathbb{Z}.
+\]
+\end{theorem}
+
+\begin{proof}
+For $b = 0$, $a \cdot 1 + 0 \cdot 0 = a$. For $b > 0$, by the inductive hypothesis $b x' + (a \bmod b) y' = g$. Since $a \bmod b = a - b \lfloor a / b \rfloor$ in $\mathbb{Z}$,
+\[
+a y' + b\bigl(x' - \lfloor a / b \rfloor y'\bigr) = b x' + \bigl(a - b \lfloor a / b \rfloor\bigr) y' = g.
+\]
+\end{proof}
+
+\begin{theorem}[Lam\'e's Theorem, 1844]
+For all $a, b \in \mathbb{N}$ with $a \ge b > 0$,
+\[
+b \ge F_{\mathrm{euclidSteps}(a, b) + 1}.
+\]
+More strongly, if $a > b > 0$, then $a \ge F_{\mathrm{euclidSteps}(a, b) + 2}$ and $b \ge F_{\mathrm{euclidSteps}(a, b) + 1}$.
+\end{theorem}
+
+\begin{proof}
+We prove the stronger statement for $a > b > 0$ by well-founded induction on $b$. If $a \bmod b = 0$, then $\mathrm{euclidSteps}(a, b) = 1$, $b \ge 1 = F_2$, and $a \ge 2 = F_3$. If $r = a \bmod b > 0$, then $b > r > 0$; setting $k = \mathrm{euclidSteps}(b, r)$, the inductive hypothesis gives $b \ge F_{k+2}$ and $r \ge F_{k+1}$. Because $a > b > 0$, $\lfloor a/b \rfloor \ge 1$, hence $a = b \lfloor a/b \rfloor + r \ge b + r \ge F_{k+2} + F_{k+1} = F_{k+3}$. For $a = b > 0$, $\mathrm{euclidSteps}(b, b) = 1$ and $b \ge 1 = F_2$.
+\end{proof}
+
+\begin{corollary}[Logarithmic Step Bound]
+Since $2^n \le F_{2n+1}$ for all $n \in \mathbb{N}$, every $a \ge b > 0$ satisfies $2^{\lfloor \mathrm{euclidSteps}(a, b)/2 \rfloor} \le b$, i.e., $\mathrm{euclidSteps}(a, b) = O(\log b)$.
+\end{corollary}
+
+\section{Formalization Notes}
+All definitions and theorems are mechanized in pure Lean~4 (`v4.36.0`) with zero external dependencies and zero `sorry`s in \texttt{Algorithms.EuclidGcdExtended}.
+
+\end{document}

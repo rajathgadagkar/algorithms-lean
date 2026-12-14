@@ -1,0 +1,63 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{The Rado--Edmonds Matroid Greedy Theorem (Rado 1957, Edmonds 1971):\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean 4 (zero external dependencies) of the Rado--Edmonds Matroid Greedy Theorem. For any finite matroid on $\mathrm{Fin}\; n$ and non-negative weight function $w : \mathrm{Fin}\; n \to \mathbb{N}$, we prove that the greedy algorithm outputs an independent, maximal (basis) set of maximum total weight among all independent sets via prefix rank dominance and discrete Abel summation.
+\end{abstract}
+
+\section{Introduction}
+Matroids, introduced by Whitney (1935), capture the combinatorial essence of linear and graphic independence. Rado (1957) and Edmonds (1971) proved that the greedy algorithm finds a maximum-weight independent set in every matroid, unifying Kruskal's minimum spanning tree algorithm, maximum-weight bases of vector spaces, and transversal matroid optimization.
+
+\section{Matroid Axioms and the Greedy Algorithm}
+Represent subsets of $E = \mathrm{Fin}\; n$ by characteristic functions $S : \mathrm{Fin}\; n \to \mathrm{Bool}$. A finite matroid $M = (E, \mathrm{indep})$ satisfies:
+\begin{enumerate}
+  \item $\mathrm{indep}(\emptyset) = \mathrm{true}$;
+  \item \emph{(Hereditary)} $A \subseteq B \land \mathrm{indep}(B) \implies \mathrm{indep}(A)$;
+  \item \emph{(Augmentation)} $\mathrm{indep}(A) \land \mathrm{indep}(B) \land |A| < |B| \implies \exists e \in B \setminus A,\; \mathrm{indep}(A \cup \{e\})$.
+\end{enumerate}
+Given $w : \mathrm{Fin}\; n \to \mathbb{N}$, the greedy algorithm sorts $E$ into a duplicate-free list $L = [e_0, \dots, e_{n-1}]$ with $w(e_0) \ge \dots \ge w(e_{n-1})$ and scans $L$, starting from $\emptyset$ and adding $e_i$ whenever independence is preserved.
+
+\section{Main Results}
+
+\begin{lemma}[Prefix Rank Dominance]
+Let $L$ be a duplicate-free enumeration of $\mathrm{Fin}\; n$, let $G = \mathrm{greedyPass}(M, L, \emptyset)$, and let $I$ be any independent set. For every prefix $P = L.\mathrm{take}(k)$,
+\[
+  |I \cap P| \le |G \cap P|.
+\]
+\end{lemma}
+\begin{proof}
+Since $L$ is duplicate-free, $G$ agrees on $P$ with $G_P = \mathrm{greedyPass}(M, P, \emptyset)$, and $G_P$ is maximal in $P$: every $e \in P \setminus G_P$ was rejected at some intermediate subset $S_e \subseteq G_P$, so $G_P \cup \{e\}$ is dependent by heredity. Meanwhile $I \cap P \subseteq I$ is independent. If $|G_P| < |I \cap P|$, augmentation would yield $e \in (I \cap P) \setminus G_P \subseteq P \setminus G_P$ with $G_P \cup \{e\}$ independent, a contradiction.
+\end{proof}
+
+\begin{lemma}[Abel Summation / Majorization]
+If $L$ is sorted in non-increasing order of $w$ and $|I \cap L.\mathrm{take}(k)| \le |G \cap L.\mathrm{take}(k)|$ for all $k \le |L|$, then $\mathrm{weightOn}(w, I, L) \le \mathrm{weightOn}(w, G, L)$.
+\end{lemma}
+\begin{proof}
+By induction on $|L|$. For $L = \mathrm{init} \mathbin{+\!+} [\mathrm{last}]$, define $w'(x) = w(x) - w(\mathrm{last})$. Since $w(x) \ge w(\mathrm{last})$ for all $x \in \mathrm{init}$, we have $\mathrm{weightOn}(w, S, L) = \mathrm{weightOn}(w', S, \mathrm{init}) + w(\mathrm{last}) \cdot |S \cap L|$ for every subset $S$. The induction hypothesis applies to $(\mathrm{init}, w')$, and $|I \cap L| \le |G \cap L|$ completes the step.
+\end{proof}
+
+\begin{theorem}[Rado--Edmonds Matroid Greedy Theorem, 1957 / 1971]
+For every finite matroid $M$ on $\mathrm{Fin}\; n$ and weight function $w : \mathrm{Fin}\; n \to \mathbb{N}$, the greedy set $G = \mathrm{greedy}(M, w)$ is:
+\begin{enumerate}
+  \item independent ($\mathrm{indep}(G) = \mathrm{true}$),
+  \item maximal ($\forall e \notin G,\; \mathrm{indep}(G \cup \{e\}) = \mathrm{false}$, hence $|I| \le |G|$ for every independent $I$), and
+  \item of maximum total weight: $\sum_{e \in I} w(e) \le \sum_{e \in G} w(e)$ for every independent set $I$.
+\end{enumerate}
+\end{theorem}
+
+\section{Formal Verification}
+The complete proof is verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. \texttt{abel\_summation} uses only \texttt{[propext, Quot.sound]}; \texttt{matroid\_greedy\_optimal} uses \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Knuth--Morris--Pratt (KMP) Prefix Function and Failure-Link Soundness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and prove the three foundational correctness theorems of the Knuth--Morris--Pratt (KMP) string-matching algorithm (1977) in pure Lean~4: (1)~correctness of the linear-time failure-link recurrence for the prefix function $\pi$, (2)~completeness of the failure-link border chain in strictly decreasing order, and (3)~soundness of KMP pattern shifts.
+\end{abstract}
+
+\section{Borders and Structural Lemmas}
+Let $\Sigma$ be an alphabet with decidable equality and let $P \in \Sigma^m$ be a pattern of length $m$.
+
+\begin{definition}[Proper Border]
+For $1 \le \ell \le m$, an integer $b \in \mathbb{N}$ is a \emph{proper border} of the prefix $P[0 \dots \ell-1]$, written $\mathrm{IsBorder}(P, \ell, b)$, if $b < \ell$ and $P[i] = P[\ell - b + i]$ for all $0 \le i < b$.
+\end{definition}
+
+\begin{lemma}[Border Structure]
+For all valid indices:
+\begin{enumerate}
+  \item \emph{Transitivity:} $\mathrm{IsBorder}(P, \ell, b_1) \land \mathrm{IsBorder}(P, b_1, b_2) \implies \mathrm{IsBorder}(P, \ell, b_2)$.
+  \item \emph{Nesting:} $\mathrm{IsBorder}(P, \ell, b_1) \land \mathrm{IsBorder}(P, \ell, b_2) \land b_2 < b_1 \implies \mathrm{IsBorder}(P, b_1, b_2)$.
+  \item \emph{Extension:} $\mathrm{IsBorder}(P, \ell + 1, b + 1) \iff \mathrm{IsBorder}(P, \ell, b) \land P[b] = P[\ell]$.
+\end{enumerate}
+\end{lemma}
+
+\section{The KMP Prefix Function and Main Theorems}
+Define $\pi(\ell)$ bottom-up: $\pi(0) = \pi(1) = 0$, and for $\ell \ge 2$, starting from $q = \pi(\ell - 1)$, repeatedly replace $q \leftarrow \pi(q)$ while $q > 0$ and $P[q] \ne P[\ell - 1]$; then set $\pi(\ell) = q + 1$ if $P[q] = P[\ell - 1]$, and $0$ otherwise.
+
+\begin{theorem}[Prefix Function Correctness]
+For every $1 \le \ell \le m$, $\mathrm{IsBorder}(P, \ell, \pi(\ell))$ holds, and for every $b$ with $\mathrm{IsBorder}(P, \ell, b)$ we have $b \le \pi(\ell)$.
+\end{theorem}
+
+\begin{proof}
+By induction on $\ell$. For $\ell = 1$, $\pi(1) = 0$ is the unique proper border. For $\ell + 1$, the fallback loop maintains the invariant that $q$ is a proper border of $P[0 \dots \ell-1]$ upper-bounding all proper borders $b$ of $P[0 \dots \ell-1]$ satisfying $P[b] = P[\ell]$. If $P[q] = P[\ell]$, Extension shows $q+1$ is a proper border of $P[0 \dots \ell]$ and maximal among all borders. If $P[q] \ne P[\ell]$ and $q > 0$, every extendable border $b$ satisfies $b < q$, so by Nesting $b$ is a border of $P[0 \dots q-1]$, hence $b \le \pi(q)$ by the outer inductive hypothesis; Transitivity preserves that $\pi(q)$ is a border of $P[0 \dots \ell-1]$.
+\end{proof}
+
+\begin{theorem}[Border-Chain Completeness]
+For every $1 \le \ell \le m$, the failure-link chain $\mathcal{C}(\ell) = [\pi(\ell), \pi(\pi(\ell)), \dots, 0]$ is strictly decreasing and satisfies
+\[
+b \in \mathcal{C}(\ell) \iff \mathrm{IsBorder}(P, \ell, b).
+\]
+\end{theorem}
+
+\begin{proof}
+Strict decrease holds since $\pi(q) < q$ for all $q \ge 1$. Soundness follows by induction using Transitivity. For completeness, if $\mathrm{IsBorder}(P, \ell, b)$ and $b \le q$ with $\mathrm{IsBorder}(P, \ell, q)$, either $b = q$ (so $b$ is the head) or $b < q$, in which case Nesting implies $\mathrm{IsBorder}(P, q, b)$, hence $b \le \pi(q)$, and induction on $q$ places $b$ in the tail.
+\end{proof}
+
+\begin{theorem}[KMP Shift Soundness]
+Let $T \in \Sigma^n$. Suppose $P[0 \dots q-1]$ matches $T[s \dots s+q-1]$ with $1 \le q \le m$. Then for every shift $s'$ with $s < s' < s + (q - \pi(q))$, $P$ does not occur in $T$ at shift $s'$.
+\end{theorem}
+
+\begin{proof}
+Suppose $P$ matches $T$ at shift $s'$ with $s < s' < s + (q - \pi(q))$. Set $b = q - (s' - s)$, so $\pi(q) < b < q$. For every $0 \le i < b$,
+\[
+P[i] = T[s' + i] = T[s + (q - b + i)] = P[q - b + i],
+\]
+using the match at $s'$ and the prefix match at $s$. Thus $\mathrm{IsBorder}(P, q, b)$, contradicting $b \le \pi(q)$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and theorems are verified in pure Lean~4 (`v4.36.0`) with zero external dependencies and zero `sorry`s in \texttt{Algorithms.KmpPrefixFunction}.
+
+\end{document}

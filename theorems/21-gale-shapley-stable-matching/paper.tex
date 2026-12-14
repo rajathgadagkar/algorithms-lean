@@ -1,0 +1,76 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Gale--Shapley Stable Matching: Termination, Perfection, Stability, and Proposer-Optimality}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the Gale--Shapley deferred-acceptance algorithm (1962). For any instance with $n$ proposers and $n$ receivers having strict total preference rankings, we establish: (1)~termination in at most $n^2$ proposals, (2)~perfection of the resulting matching, (3)~stability (absence of blocking pairs), and (4)~proposer-optimality across all stable matchings.
+\end{abstract}
+
+\section{Introduction and Definitions}
+Let $n \in \mathbb{N}$ and let $[n] = \{0, 1, \dots, n-1\}$.
+
+\begin{definition}[Stable Matching Instance]
+A \emph{stable matching instance} $\mathcal{I}$ of size $n$ assigns to each proposer $p \in [n]$ a bijection $\mathrm{propPref}_p : [n] \to [n]$ with inverse $\mathrm{propRank}_p : [n] \to [n]$ (where rank $0$ is most preferred), and to each receiver $w \in [n]$ an injective ranking $\mathrm{recvRank}_w : [n] \to [n]$. We write $w_1 \succ_p w_2$ iff $\mathrm{propRank}_p(w_1) < \mathrm{propRank}_p(w_2)$, and $p_1 \succ_w p_2$ iff $\mathrm{recvRank}_w(p_1) < \mathrm{recvRank}_w(p_2)$.
+\end{definition}
+
+\begin{definition}[Matching, Blocking Pair, Stability]
+A map $M : [n] \to [n]$ is a \emph{perfect matching} if it is a bijection. A pair $(p, w) \in [n] \times [n]$ \emph{blocks} $M$ if $w \succ_p M(p)$ and there exists $p'$ with $M(p') = w$ and $p \succ_w p'$. A matching $M$ is \emph{stable} if it is perfect and admits no blocking pair.
+\end{definition}
+
+\section{The Deferred-Acceptance Algorithm}
+The algorithm maintains for each proposer $p$ the index $\mathrm{nextIdx}(p) \in \{0, \dots, n\}$ of their next proposal, a tentative partner $\mathrm{propMatch}(p) \in [n] \cup \{\bot\}$, and for each receiver $w$ a tentative partner $\mathrm{engaged}(w) \in [n] \cup \{\bot\}$. Initially all indices are $0$ and all partners are $\bot$.
+
+While there exists a free proposer $p$ with $\mathrm{propMatch}(p) = \bot$ and $\mathrm{nextIdx}(p) < n$, $p$ proposes to $w = \mathrm{propPref}_p(\mathrm{nextIdx}(p))$ and increments $\mathrm{nextIdx}(p)$. If $\mathrm{engaged}(w) = \bot$, $w$ accepts $p$. If $\mathrm{engaged}(w) = p'$ and $p \succ_w p'$, $w$ accepts $p$ and unmatches $p'$; otherwise $w$ rejects $p$.
+
+\section{Main Theorems}
+
+\begin{lemma}[Loop Invariant]
+Every reachable state satisfies:
+\begin{enumerate}
+  \item $\mathrm{nextIdx}(p) \le n$ for all $p$;
+  \item $\mathrm{propMatch}(p) = w \iff \mathrm{engaged}(w) = p$;
+  \item $\mathrm{propMatch}(p) = w \implies \mathrm{propRank}_p(w) < \mathrm{nextIdx}(p)$;
+  \item For every $r < \mathrm{nextIdx}(p)$, if $w = \mathrm{propPref}_p(r)$ and $\mathrm{propMatch}(p) \ne w$, then $\mathrm{engaged}(w) = p'$ for some $p'$ with $p' \succ_w p$;
+  \item Under the same hypotheses as (4), no stable matching $M'$ satisfies $M'(p) = w$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+All five properties hold vacuously in the initial state. At each proposal by $p$ to $w$, properties (1)--(4) are immediate from the update rules and transitivity of $\succ_w$. For property (5), whenever $w$ rejects $p_{\mathrm{lose}}$ in favor of $p_{\mathrm{win}}$ (with $p_{\mathrm{win}} \succ_w p_{\mathrm{lose}}$), suppose for contradiction that some stable matching $M'$ has $M'(p_{\mathrm{lose}}) = w$. By injectivity of $M'$, $M'(p_{\mathrm{win}}) \ne w$. By the inductive hypothesis for (5), $p_{\mathrm{win}}$ cannot prefer $M'(p_{\mathrm{win}})$ to $w$ (as $p_{\mathrm{win}}$ has already been rejected by every receiver ranked strictly above $w$). Hence $w \succ_{p_{\mathrm{win}}} M'(p_{\mathrm{win}})$, so $(p_{\mathrm{win}}, w)$ blocks $M'$, contradicting stability.
+\end{proof}
+
+\begin{theorem}[Gale--Shapley 1962]
+For every stable matching instance $\mathcal{I}$ of size $n$:
+\begin{enumerate}
+  \item The algorithm terminates in at most $n^2$ proposals.
+  \item The output $M = \mathrm{galeShapley}(\mathcal{I})$ is a perfect matching.
+  \item $M$ is stable.
+  \item For every stable matching $M'$ and every proposer $p$, $\mathrm{propRank}_p(M(p)) \le \mathrm{propRank}_p(M'(p))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+(1) The potential $\Phi = \sum_{p \in [n]} \mathrm{nextIdx}(p)$ starts at $0$, increases by $1$ per proposal, and satisfies $\Phi \le n^2$ by Invariant~(1).
+
+(2) Suppose some $p_0$ is unmatched at termination. Then $\mathrm{nextIdx}(p_0) = n$, so $p_0$ proposed to every $w \in [n]$. By Invariant~(4), every $w \in [n]$ is engaged to some proposer $f(w)$. By Invariant~(2), $f : [n] \to [n]$ is injective, hence surjective by the finite pigeonhole principle, so $f(w) = p_0$ for some $w$—contradicting that $p_0$ is unmatched. Thus every proposer is matched, and by Invariant~(2) and pigeonhole, $M$ is a bijection.
+
+(3) If $w \succ_p M(p)$, then by Invariant~(3), $p$ proposed to $w$ before $M(p)$ and is not matched with $w$. By Invariant~(4), $w$'s partner $p' = M^{-1}(w)$ satisfies $p' \succ_w p$, so $(p, w)$ does not block $M$.
+
+(4) If $M'(p) \succ_p M(p)$ for some stable matching $M'$, then by Invariant~(3), $p$ proposed to $M'(p)$ and was rejected; Invariant~(5) yields $M'(p) \ne M'(p)$, a contradiction.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions, the finite pigeonhole principle on $\mathrm{Fin}\,n$, the deferred-acceptance algorithm, and the four main theorems are mechanized in pure Lean~4 (`v4.36.0`) with zero external dependencies and zero `sorry`s in \texttt{Algorithms.GaleShapley}.
+
+\end{document}

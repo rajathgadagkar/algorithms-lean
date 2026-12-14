@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Greedy Interval Scheduling: Earliest Finish Time Optimality\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean 4 (zero external dependencies) of the Earliest-Finish-Time (EFT) greedy algorithm for interval scheduling. Using a structural stays-ahead / exchange argument, we verify that the EFT schedule is pairwise compatible, stays ahead of every valid chain at every index, and achieves maximum cardinality among all compatible schedules.
+\end{abstract}
+
+\section{Introduction}
+Given a finite collection of intervals $[s_i, f_i)$ with $s_i < f_i$, the \emph{Interval Scheduling} problem asks for a maximum-cardinality subset of mutually non-overlapping intervals. As developed in Kleinberg and Tardos, the Earliest-Finish-Time (EFT) greedy algorithm sorts intervals by non-decreasing finish time and iteratively selects the first available interval compatible with the last chosen interval.
+
+\section{Formal Model}
+An interval is a pair $(s, f) \in \mathbb{N}^2$ with $s < f$. Intervals $a$ and $b$ are \emph{compatible} if $a.f \le b.s$ or $b.f \le a.s$. A list $S$ is \emph{pairwise compatible} if all distinct pairs are compatible, and a \emph{chain} if consecutive entries satisfy $a_i.f \le a_{i+1}.s$.
+
+\begin{lemma}[Chain Normalization]
+If $S$ is pairwise compatible, then sorting $S$ by non-decreasing finish time yields a chain $S'$ of length $|S'| = |S|$ with the same elements.
+\end{lemma}
+\begin{proof}
+If $a$ and $b$ are compatible with $a.f \le b.f$, then $b.f \le a.s$ would imply $a.s < a.f \le b.f \le a.s$, a contradiction; hence $a.f \le b.s$.
+\end{proof}
+
+\section{Main Theorem}
+
+\begin{lemma}[Stays-Ahead Invariant]
+Let $L$ be sorted by non-decreasing finish time, let $f \in \mathrm{Option}\,\mathbb{N}$ be a start-time threshold, and let $S$ be any chain of intervals drawn from $L$ starting at or after $f$. Then $|S| \le |\mathrm{greedyAux}(f, L)|$, and for every $0 \le i < |S|$,
+\[
+  (\mathrm{greedyAux}(f, L))[i].\mathrm{finish} \le S[i].\mathrm{finish}.
+\]
+\end{lemma}
+\begin{proof}
+By structural induction on $L = x :: \mathrm{rest}$. If the greedy pass selects $x$ and $S = a :: as$, then $x.f \le a.f$ since $a \in L$ and $L$ is finish-sorted. Every $c \in as$ satisfies $x.f \le a.f \le c.s < c.f$, so $c \ne x$, whence $as \subseteq \mathrm{rest}$ and $as$ starts at or after $x.f$. Applying the induction hypothesis to $\mathrm{rest}$ with threshold $x.f$ and chain $as$ yields the length bound and the stays-ahead inequality for all indices $i \ge 1$ (with $i = 0$ given by $x.f \le a.f$). If instead $f = \mathrm{some}\; t$ and $t > x.s$, then every $c \in S$ has $t \le c.s$, so $c \ne x$, hence $S \subseteq \mathrm{rest}$, and the induction hypothesis applies directly.
+\end{proof}
+
+\begin{theorem}[EFT Greedy Optimality]
+For every list of intervals $xs$, let $G = \mathrm{greedySchedule}(xs)$. Then:
+\begin{enumerate}
+  \item Every interval of $G$ belongs to $xs$, and $G$ is pairwise compatible.
+  \item For every pairwise compatible schedule $S$ drawn from $xs$, $|S| \le |G|$.
+  \item For every chain $S$ drawn from $xs$, $|S| \le |G|$ and $G[i].\mathrm{finish} \le S[i].\mathrm{finish}$ for all $i < |S|$.
+\end{enumerate}
+\end{theorem}
+
+\section{Formal Verification}
+The proof is verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. Both \texttt{greedySchedule\_valid} and \texttt{greedyAux\_stays\_ahead} depend only on \texttt{[propext, Quot.sound]}; \texttt{greedySchedule\_optimal} depends on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

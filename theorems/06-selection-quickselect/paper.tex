@@ -1,0 +1,76 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Order Statistics and Quickselect Correctness (Hoare 1961):\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean 4 (with zero external dependencies) of C.~A.~R.~Hoare's Quickselect algorithm (1961) and its total correctness theorem. Using 3-way pivot partitioning and a canonical uniqueness lemma for sorted lists with equal multiplicities, we prove both exact correspondence with the $k$-th entry of the sorted list and the complete order-statistic characterization.
+\end{abstract}
+
+\section{Introduction and Historical Context}
+In 1961, C.~A.~R.~Hoare introduced \emph{Algorithm 65: FIND} (now known as \emph{Quickselect}) to compute the $k$-th smallest element of an unsorted sequence without sorting the entire sequence. By partitioning around a pivot and descending into a single subproblem, Quickselect achieves linear expected time while sharing the divide-and-conquer structure of Quicksort.
+
+\section{Definitions}
+Let $\mathrm{sort} : \mathrm{List}\,\mathbb{N} \to \mathrm{List}\,\mathbb{N}$ denote insertion sort. For a list $xs$ and index $k \in \mathbb{N}$, 3-way Quickselect $\mathrm{quickselect}(k, xs)$ returns $\mathrm{none}$ if $xs = []$; for $xs = p :: \mathrm{rest}$, define
+\[
+  \mathrm{lt} = [x \in \mathrm{rest} : x < p], \quad
+  \mathrm{eq} = p :: [x \in \mathrm{rest} : x = p], \quad
+  \mathrm{gt} = [x \in \mathrm{rest} : x > p].
+\]
+Then:
+\[
+  \mathrm{quickselect}(k, p :: \mathrm{rest}) =
+  \begin{cases}
+    \mathrm{quickselect}(k, \mathrm{lt}) & \text{if } k < |\mathrm{lt}|, \\
+    \mathrm{some}\; p & \text{if } |\mathrm{lt}| \le k < |\mathrm{lt}| + |\mathrm{eq}|, \\
+    \mathrm{quickselect}(k - |\mathrm{lt}| - |\mathrm{eq}|, \mathrm{gt}) & \text{otherwise.}
+  \end{cases}
+\]
+Termination follows from $|\mathrm{lt}| \le |\mathrm{rest}| < |p :: \mathrm{rest}|$ and $|\mathrm{gt}| \le |\mathrm{rest}| < |p :: \mathrm{rest}|$.
+
+\section{Main Results}
+
+\begin{lemma}[Sorted Multiplicity Uniqueness]
+If $xs, ys \in \mathrm{List}\,\mathbb{N}$ are both sorted in non-decreasing order and $\mathrm{count}(z, xs) = \mathrm{count}(z, ys)$ for all $z \in \mathbb{N}$, then $xs = ys$.
+\end{lemma}
+
+\begin{lemma}[3-Way Partition Decomposition of $\mathrm{sort}$]
+For every $p \in \mathbb{N}$ and $\mathrm{rest} \in \mathrm{List}\,\mathbb{N}$,
+\[
+  \mathrm{sort}(p :: \mathrm{rest}) = \mathrm{sort}(\mathrm{lt}) \mathbin{+\!+} \mathrm{eq} \mathbin{+\!+} \mathrm{sort}(\mathrm{gt}).
+\]
+\end{lemma}
+\begin{proof}
+Each of $\mathrm{sort}(\mathrm{lt})$, $\mathrm{eq}$ (a replicate of $p$), and $\mathrm{sort}(\mathrm{gt})$ is sorted, and their elements satisfy $\max(\mathrm{sort}(\mathrm{lt})) < p < \min(\mathrm{sort}(\mathrm{gt}))$, so the concatenation is sorted. By trichotomy on $\mathbb{N}$, every $z \in \mathbb{N}$ has the same multiplicity on both sides. Uniqueness of sorted lists with equal multiplicities yields equality.
+\end{proof}
+
+\begin{theorem}[Quickselect Total Correctness, Hoare 1961]
+For every $xs \in \mathrm{List}\,\mathbb{N}$ and $k \in \mathbb{N}$,
+\[
+  \mathrm{quickselect}(k, xs) = (\mathrm{sort}(xs))[k]?.
+\]
+Moreover, whenever $k < |xs|$, letting $v = (\mathrm{sort}(xs))[k]$:
+\begin{enumerate}
+  \item $\mathrm{quickselect}(k, xs) = \mathrm{some}\; v$ and $v \in xs$;
+  \item $|\{x \in xs : x < v\}| \le k < |\{x \in xs : x \le v\}|$;
+  \item there exist lists $\mathrm{left}, \mathrm{right}$ such that $\mathrm{sort}(xs) = \mathrm{left} \mathbin{+\!+} [v] \mathbin{+\!+} \mathrm{right}$, $|\mathrm{left}| = k$, every element of $\mathrm{left}$ is $\le v$, and every element of $\mathrm{right}$ is $\ge v$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+We proceed by strong induction on $|xs|$. For $xs = p :: \mathrm{rest}$, the 3-way partition decomposition splits $\mathrm{sort}(xs)$ into three contiguous blocks of lengths $|\mathrm{lt}|$, $|\mathrm{eq}|$, and $|\mathrm{gt}|$. Indexing at $k$ falls into the exact block selected by $\mathrm{quickselect}(k, xs)$; in the middle block every entry equals $p$, and in the outer blocks the induction hypothesis applies directly. The order-statistic bounds follow from preservation of filtered counts under $\mathrm{sort}$ and taking $\mathrm{left} = \mathrm{take}(k, \mathrm{sort}(xs))$, $\mathrm{right} = \mathrm{drop}(k + 1, \mathrm{sort}(xs))$.
+\end{proof}
+
+\section{Formal Verification}
+The complete proof is verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. Both main theorems depend solely on Lean's standard foundational axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

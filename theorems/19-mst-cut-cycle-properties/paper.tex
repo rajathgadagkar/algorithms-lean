@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Minimum Spanning Trees: Cut Property, Cycle Property, and Greedy Optimality}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the fundamental structural theorems governing Minimum Spanning Trees (MSTs) in weighted undirected graphs: the Spanning-Tree Exchange Lemma, the Cut Property (existence and strict uniqueness), the Cycle Property, and the Safe-Edge Soundness Theorem unifying Kruskal's (1956) and Prim's (1957) greedy algorithms.
+\end{abstract}
+
+\section{Definitions}
+
+Let $G = (V, E, w)$ be a finite weighted undirected simple graph on $V = \{0, \dots, n - 1\}$ with symmetric weight function $w : V \times V \to \mathbb{N}$. For an undirected edge set $T \subseteq E$, its total weight is $w(T) = \sum_{i < j,\, \{i,j\} \in T} w(i, j)$.
+
+\begin{definition}[Spanning Tree and MST]
+An undirected subgraph $T \subseteq E$ is a \emph{spanning tree} of $G$ if $T$ is connected on $V$ and every edge $\{u, v\} \in T$ is a bridge (i.e., $u$ and $v$ are disconnected in $T \setminus \{u, v\}$). A spanning tree $T$ is a \emph{Minimum Spanning Tree (MST)} of $G$ if $w(T) \le w(T')$ for every spanning tree $T'$ of $G$.
+\end{definition}
+
+\section{Exchange Lemma, Cut Property, and Cycle Property}
+
+\begin{lemma}[Spanning-Tree Exchange]
+Let $T$ be a spanning tree of $G$, let $e = \{a, b\} \in E \setminus T$, and let $f = \{c, d\} \in T$ be a tree edge such that $a$ and $b$ are disconnected in $T \setminus \{f\}$. Then $T' = (T \setminus \{f\}) \cup \{e\}$ is a spanning tree of $G$ satisfying $w(T') + w(f) = w(T) + w(e)$.
+\end{lemma}
+
+\begin{proof}
+Removing $f$ splits $T$ into two connected components $C_c$ and $C_d$ containing $c$ and $d$, respectively. Since $a$ and $b$ are disconnected in $T \setminus \{f\}$, they lie in opposite components, so adding $e = \{a, b\}$ reconnects $C_c$ and $C_d$; hence $T'$ is connected.
+
+To see that every edge $g = \{x, y\} \in T'$ is a bridge in $T'$: if $g = e$, then $T' \setminus \{e\} = T \setminus \{f\}$, in which $a$ and $b$ are disconnected by hypothesis. Otherwise $g \in T \setminus \{f\}$; suppose for contradiction that $x$ and $y$ are connected in $T' \setminus \{g\} = (T \setminus \{f, g\}) \cup \{e\}$. Since $g$ is a bridge in $T$, any such path must traverse $e$, yielding paths $x \leadsto a$ and $b \leadsto y$ (or $x \leadsto b$ and $a \leadsto y$) in $T \setminus \{f, g\} \subseteq T \setminus \{f\}$. Combining these with the edge $g = \{x, y\} \in T \setminus \{f\}$ yields a path $a \leadsto x - y \leadsto b$ in $T \setminus \{f\}$, a contradiction. The weight identity follows directly from adding $e \notin T \setminus \{f\}$ and removing $f \in T$.
+\end{proof}
+
+\begin{theorem}[Cut Property]
+Let $S : V \to \{\mathrm{false}, \mathrm{true}\}$ be any cut of $G$, and let $e = \{a, b\} \in E$ cross $S$ ($S(a) \neq S(b)$).
+\begin{enumerate}
+  \item If $e$ has minimum weight among all edges of $G$ crossing $S$ and $G$ admits an MST, then $e$ belongs to some MST of $G$.
+  \item If $e$ has strictly minimum weight among all edges of $G$ crossing $S$, then $e$ belongs to every MST of $G$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $T$ be any MST of $G$. If $e \in T$, we are done. Otherwise, consider a simple path $p$ from $a$ to $b$ in $T$. Since $S(a) \neq S(b)$, some edge $f = \{c, d\}$ on $p$ crosses $S$. Because $p$ is simple, the prefix $a \leadsto c$ and suffix $d \leadsto b$ avoid $f$; hence $a$ and $b$ are disconnected in $T \setminus \{f\}$ (otherwise $c \leadsto a \leadsto b \leadsto d$ would contradict that $f$ is a bridge in $T$). By the Exchange Lemma, $T' = (T \setminus \{f\}) \cup \{e\}$ is a spanning tree with $w(T') + w(f) = w(T) + w(e)$. If $w(e) \le w(f)$, then $w(T') \le w(T)$, so $T'$ is an MST containing $e$. If $w(e) < w(f)$, then $w(T') < w(T)$, contradicting that $T$ is an MST.
+\end{proof}
+
+\begin{theorem}[Cycle Property]
+If $e = \{a, b\} \in E$ closes a cycle whose remaining edges all have weight strictly less than $w(a, b)$, then $e$ belongs to no MST of $G$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that $e \in T$ for some MST $T$. Since $e$ is a bridge in $T$, $a$ and $b$ lie in different components of $T \setminus \{e\}$. Along the complementary path of strictly lighter edges from $a$ to $b$ in $G$, there exists an edge $f = \{c, d\} \in E$ with $w(f) < w(e)$ connecting $a$'s component in $T \setminus \{e\}$ to its complement. Thus $f \notin T$ and $c, d$ are disconnected in $T \setminus \{e\}$. By the Exchange Lemma, $T' = (T \setminus \{e\}) \cup \{f\}$ is a spanning tree with $w(T') < w(T)$, contradicting that $T$ is an MST.
+\end{proof}
+
+\begin{theorem}[Greedy Safe-Edge Soundness --- Kruskal and Prim]
+Suppose $A \subseteq T$ for some MST $T$ of $G$, $S$ is a cut respected by $A$ (no edge of $A$ crosses $S$), and $e = \{a, b\} \in E$ is a minimum-weight edge crossing $S$. Then $A \cup \{e\} \subseteq T'$ for some MST $T'$ of $G$.
+\end{theorem}
+
+\begin{proof}
+Repeating the Cut Property exchange on $T$ replaces a crossing edge $f \in T$ by $e$. Since $A$ respects $S$, $f \notin A$, so $A \cup \{e\} \subseteq (T \setminus \{f\}) \cup \{e\} = T'$.
+\end{proof}
+
+\section{Formal Verification}
+
+All results are formalized in pure Lean~4 (\texttt{v4.36.0}, zero external dependencies) under namespace \texttt{Algorithms.MSTCutCycle} in \texttt{Theorem.lean}, with main theorems \texttt{tree\_exchange}, \texttt{cut\_property\_exists}, \texttt{cut\_property\_unique}, \texttt{cycle\_property}, and \texttt{safe\_edge\_of\_min\_cut}.
+
+\end{document}

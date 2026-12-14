@@ -1,0 +1,78 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{0/1 Knapsack Dynamic Programming: Exact Optimality}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and prove the exact optimality of Richard Bellman's (1957) dynamic programming algorithm for the 0/1 Knapsack problem in pure Lean~4 with zero external dependencies. Alongside the value recurrence, we define a constructive witness extractor and prove that the extracted item selection is feasible, attains the exact DP value, and dominates every feasible subset of the input items.
+\end{abstract}
+
+\section{Introduction}
+In the 0/1 Knapsack problem, we are given a finite list of items $I = [(w_1, v_1), \dots, (w_n, v_n)]$ with nonnegative integer weights $w_i \in \mathbb{N}$ and values $v_i \in \mathbb{N}$, together with a capacity bound $C \in \mathbb{N}$. The objective is to select a subset of items (each chosen at most once) whose total weight does not exceed $C$ and whose total value is maximized. Bellman (1957) introduced the dynamic programming recurrence solving this problem exactly in pseudo-polynomial time $O(nC)$.
+
+\section{Definitions}
+\begin{definition}[Feasible Sublists]
+Write $\mathrm{Sublist}(\mathrm{sub}, I)$ for the inductive sublist relation on item lists. Let
+\[
+\mathrm{totalWeight}(\mathrm{sub}) = \sum_{(w,v) \in \mathrm{sub}} w, \qquad
+\mathrm{totalValue}(\mathrm{sub}) = \sum_{(w,v) \in \mathrm{sub}} v.
+\]
+A sublist $\mathrm{sub}$ of $I$ is \emph{feasible} for capacity $C$ if $\mathrm{totalWeight}(\mathrm{sub}) \le C$.
+\end{definition}
+
+\begin{definition}[Bellman DP Recurrence and Witness]
+Define $\mathrm{knapsackDP} : \mathrm{List}(\mathrm{Item}) \times \mathbb{N} \to \mathbb{N}$ by structural recursion on the item list:
+\[
+\mathrm{knapsackDP}([], C) = 0,
+\]
+\[
+\mathrm{knapsackDP}((w,v) :: R, C) =
+\begin{cases}
+\max\bigl(\mathrm{knapsackDP}(R, C),\, v + \mathrm{knapsackDP}(R, C - w)\bigr) & \text{if } w \le C, \\
+\mathrm{knapsackDP}(R, C) & \text{if } w > C.
+\end{cases}
+\]
+The witness extractor $\mathrm{knapsackWitness}(I, C)$ includes $(w,v)$ whenever $w \le C$ and $v + \mathrm{knapsackDP}(R, C - w) \ge \mathrm{knapsackDP}(R, C)$, recursing on $(R, C - w)$, and otherwise skips $(w,v)$ and recurses on $(R, C)$.
+\end{definition}
+
+\section{Main Theorem}
+\begin{theorem}[Exact Optimality of 0/1 Knapsack DP]
+For every item list $I$ and capacity $C \in \mathbb{N}$:
+\begin{enumerate}
+    \item $\mathrm{Sublist}(\mathrm{knapsackWitness}(I, C), I)$ and $\mathrm{totalWeight}(\mathrm{knapsackWitness}(I, C)) \le C$;
+    \item $\mathrm{totalValue}(\mathrm{knapsackWitness}(I, C)) = \mathrm{knapsackDP}(I, C)$;
+    \item for every $\mathrm{sub}$ with $\mathrm{Sublist}(\mathrm{sub}, I)$ and $\mathrm{totalWeight}(\mathrm{sub}) \le C$,
+    \[
+    \mathrm{totalValue}(\mathrm{sub}) \le \mathrm{knapsackDP}(I, C).
+    \]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+We proceed by structural induction on $I$, generalizing over $C \in \mathbb{N}$. For $I = []$, the only sublist is $[]$, which has weight $0 \le C$ and value $0 = \mathrm{knapsackDP}([], C)$.
+
+Now suppose $I = (w, v) :: R$. Parts~(1) and~(2) follow directly from the induction hypothesis applied to either $(R, C - w)$ (when $w \le C$ and the item is included, giving weight $w + \mathrm{totalWeight}(\mathrm{knapsackWitness}(R, C-w)) \le w + (C - w) = C$) or $(R, C)$ (when the item is skipped).
+
+For Part~(3), let $\mathrm{Sublist}(\mathrm{sub}, (w,v) :: R)$ with $\mathrm{totalWeight}(\mathrm{sub}) \le C$.
+\begin{itemize}
+    \item If $\mathrm{sub}$ skips $(w,v)$, then $\mathrm{Sublist}(\mathrm{sub}, R)$ and $\mathrm{totalWeight}(\mathrm{sub}) \le C$. By the induction hypothesis, $\mathrm{totalValue}(\mathrm{sub}) \le \mathrm{knapsackDP}(R, C) \le \mathrm{knapsackDP}((w,v) :: R, C)$.
+    \item If $\mathrm{sub} = (w,v) :: \mathrm{sub}'$ takes $(w,v)$, then $\mathrm{Sublist}(\mathrm{sub}', R)$ and $w + \mathrm{totalWeight}(\mathrm{sub}') \le C$. Hence $w \le C$ and $\mathrm{totalWeight}(\mathrm{sub}') \le C - w$. By the induction hypothesis at capacity $C - w$,
+    \[
+    \mathrm{totalValue}(\mathrm{sub}) = v + \mathrm{totalValue}(\mathrm{sub}') \le v + \mathrm{knapsackDP}(R, C - w) \le \mathrm{knapsackDP}((w,v) :: R, C). \qedhere
+    \]
+\end{itemize}
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.Knapsack01DP}, with zero external dependencies and relying only on Lean's standard core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

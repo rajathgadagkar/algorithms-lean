@@ -1,0 +1,75 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Longest Common Subsequence (LCS): Optimal Substructure and Dynamic Programming Correctness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the correctness of the classic Wagner--Fischer (1974) and Hirschberg (1975) dynamic programming algorithm for the Longest Common Subsequence (LCS) problem. We formalize the subsequence relation inductively, define both the length recurrence $\mathrm{lcsLen}$ and the constructive witness extractor $\mathrm{lcsSeq}$, and prove optimal substructure, soundness, and global optimality over all common subsequences.
+\end{abstract}
+
+\section{Introduction}
+Given two finite sequences $xs, ys \in \alpha^*$ over an alphabet $\alpha$ with decidable equality, the Longest Common Subsequence (LCS) problem seeks a sequence $s$ of maximum length that is a subsequence of both $xs$ and $ys$. Originally analyzed by Wagner and Fischer (1974) in the context of string-to-string correction and refined to linear space by Hirschberg (1975), LCS is a foundational exemplar of dynamic programming.
+
+\section{Definitions}
+\begin{definition}[Subsequence]
+The subsequence relation $s \sqsubseteq xs$ on lists over $\alpha$ is defined inductively by:
+\begin{enumerate}
+    \item $[] \sqsubseteq []$;
+    \item if $s \sqsubseteq xs$, then $s \sqsubseteq x :: xs$ (\emph{skip});
+    \item if $s \sqsubseteq xs$, then $x :: s \sqsubseteq x :: xs$ (\emph{take}).
+\end{enumerate}
+A list $s$ is a \emph{common subsequence} of $xs$ and $ys$ if $s \sqsubseteq xs$ and $s \sqsubseteq ys$.
+\end{definition}
+
+\begin{definition}[LCS Dynamic Programming Recurrence]
+Define $\mathrm{lcsLen} : \alpha^* \times \alpha^* \to \mathbb{N}$ by well-founded recursion on $|xs| + |ys|$:
+\[
+\mathrm{lcsLen}([], ys) = 0, \qquad \mathrm{lcsLen}(xs, []) = 0,
+\]
+\[
+\mathrm{lcsLen}(x :: xs, y :: ys) =
+\begin{cases}
+1 + \mathrm{lcsLen}(xs, ys) & \text{if } x = y, \\
+\max\bigl(\mathrm{lcsLen}(xs, y :: ys),\, \mathrm{lcsLen}(x :: xs, ys)\bigr) & \text{if } x \neq y.
+\end{cases}
+\]
+Similarly, define $\mathrm{lcsSeq}(xs, ys)$ to return $[]$ when either input is empty, $x :: \mathrm{lcsSeq}(xs, ys)$ when $x = y$, and otherwise the longer of $\mathrm{lcsSeq}(xs, y :: ys)$ and $\mathrm{lcsSeq}(x :: xs, ys)$.
+\end{definition}
+
+\section{Main Results}
+\begin{lemma}[Soundness of Witness Extraction]
+For all $xs, ys \in \alpha^*$, $\mathrm{lcsSeq}(xs, ys) \sqsubseteq xs$, $\mathrm{lcsSeq}(xs, ys) \sqsubseteq ys$, and $|\mathrm{lcsSeq}(xs, ys)| = \mathrm{lcsLen}(xs, ys)$.
+\end{lemma}
+\begin{proof}
+By well-founded induction on $|xs| + |ys|$. In the base cases, $[]$ is a subsequence of every list and has length $0$. In the inductive step, if $x = y$ then prepending $x$ preserves both subsequence relations via \emph{take} and increments the length by $1$. If $x \neq y$, whichever recursive witness is selected remains a subsequence of both lists via \emph{skip} on the dropped head, and its length equals the maximum of the two recursive lengths.
+\end{proof}
+
+\begin{theorem}[Optimality and Full Correctness of LCS DP]
+For all $xs, ys \in \alpha^*$:
+\begin{enumerate}
+    \item $\mathrm{lcsSeq}(xs, ys) \sqsubseteq xs \;\land\; \mathrm{lcsSeq}(xs, ys) \sqsubseteq ys \;\land\; |\mathrm{lcsSeq}(xs, ys)| = \mathrm{lcsLen}(xs, ys)$;
+    \item for every $s \in \alpha^*$ with $s \sqsubseteq xs$ and $s \sqsubseteq ys$, $|s| \le \mathrm{lcsLen}(xs, ys)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1) is given by Lemma~1. For Part~(2), proceed by well-founded induction on $|xs| + |ys|$. If either list is empty, then $s = []$ and $|s| = 0 = \mathrm{lcsLen}(xs, ys)$. Otherwise let $xs = x :: xs'$ and $ys = y :: ys'$.
+\begin{itemize}
+    \item \emph{Case $x = y$:} Invert $s \sqsubseteq x :: xs'$ and $s \sqsubseteq y :: ys'$. If both derivations use \emph{take}, then $s = x :: s'$ with $s' \sqsubseteq xs'$ and $s' \sqsubseteq ys'$, so $|s| = |s'| + 1 \le 1 + \mathrm{lcsLen}(xs', ys')$ by the induction hypothesis. If one uses \emph{take} and the other uses \emph{skip}, then $s = x :: s'$ (or $y :: s'$) and dropping the head of a subsequence preserves the subsequence relation, so again $s' \sqsubseteq xs'$ and $s' \sqsubseteq ys'$, giving $|s| \le 1 + \mathrm{lcsLen}(xs', ys')$. If both use \emph{skip}, $|s| \le \mathrm{lcsLen}(xs', ys') \le 1 + \mathrm{lcsLen}(xs', ys')$.
+    \item \emph{Case $x \neq y$:} The two derivations cannot both use \emph{take}, as that would force $x = y$. Thus at least one uses \emph{skip}, yielding either $s \sqsubseteq xs' \land s \sqsubseteq y :: ys'$ or $s \sqsubseteq x :: xs' \land s \sqsubseteq ys'$. By the induction hypothesis, $|s| \le \max(\mathrm{lcsLen}(xs', y :: ys'), \mathrm{lcsLen}(x :: xs', ys'))$. \qedhere
+\end{itemize}
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies in \texttt{Theorem.lean} under namespace \texttt{Algorithms.LongestCommonSubsequence}. All theorems rely solely on Lean's core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

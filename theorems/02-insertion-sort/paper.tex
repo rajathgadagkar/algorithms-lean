@@ -1,0 +1,88 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Insertion Sort: Total Correctness, Permutation, and Stability\\
+\large Formalized in Pure Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize polymorphic keyed insertion sort in pure Lean~4 (`v4.36.0`) and prove its total correctness: the output is sorted by key, is a permutation of the input, and is \emph{stable}---for every key $k$, the subsequence of elements with key $k$ appears in the exact same relative order before and after sorting.
+\end{abstract}
+
+\section{Historical Context}
+Insertion sort is one of the foundational sorting methods analyzed by Donald Knuth in \emph{The Art of Computer Programming}, Vol.~3 (1973). While its worst-case complexity is $\Theta(n^2)$, it excels on small or nearly sorted inputs and serves as the base-case sorter in modern hybrid algorithms. Crucially, when insertion stops at the first element with a greater-or-equal key, the algorithm is \emph{stable}, preserving the relative order of records carrying identical keys.
+
+\section{Definitions}
+Let $\alpha$ be a type and $\mathrm{key} : \alpha \to \mathbb{N}$ a key function.
+
+\begin{definition}[Keyed Sortedness and Permutation]
+A list $L$ over $\alpha$ is \emph{sorted by $\mathrm{key}$}, written $\mathrm{SortedBy}(\mathrm{key}, L)$, if it is empty, a singleton, or of the form $x :: y :: ys$ with $\mathrm{key}(x) \le \mathrm{key}(y)$ and $\mathrm{SortedBy}(\mathrm{key}, y :: ys)$. The \emph{permutation relation} $\mathrm{Perm}(L_1, L_2)$ is the smallest transitive relation closed under empty lists, prepending a common head, and swapping two adjacent elements.
+\end{definition}
+
+\begin{definition}[Keyed Insertion Sort]
+Define $\mathrm{insertBy} : (\alpha \to \mathbb{N}) \to \alpha \to \mathrm{List}\;\alpha \to \mathrm{List}\;\alpha$ and $\mathrm{insertionSort} : (\alpha \to \mathbb{N}) \to \mathrm{List}\;\alpha \to \mathrm{List}\;\alpha$ recursively by:
+\begin{align*}
+\mathrm{insertBy}(\mathrm{key}, x, []) &= [x], \\
+\mathrm{insertBy}(\mathrm{key}, x, y :: ys) &=
+\begin{cases}
+x :: y :: ys & \text{if } \mathrm{key}(x) \le \mathrm{key}(y),\\
+y :: \mathrm{insertBy}(\mathrm{key}, x, ys) & \text{otherwise},
+\end{cases} \\
+\mathrm{insertionSort}(\mathrm{key}, []) &= [], \\
+\mathrm{insertionSort}(\mathrm{key}, x :: xs) &= \mathrm{insertBy}(\mathrm{key}, x, \mathrm{insertionSort}(\mathrm{key}, xs)).
+\end{align*}
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Sortedness]
+For every list $xs$, $\mathrm{SortedBy}(\mathrm{key}, \mathrm{insertionSort}(\mathrm{key}, xs))$.
+\end{theorem}
+\begin{proof}
+We first show by structural induction on $ys$ that $\mathrm{SortedBy}(\mathrm{key}, ys)$ implies $\mathrm{SortedBy}(\mathrm{key}, \mathrm{insertBy}(\mathrm{key}, x, ys))$. In the case $ys = y :: z :: zs$, if $\mathrm{key}(x) \le \mathrm{key}(y)$ then prepending $x$ preserves sortedness; otherwise $\mathrm{key}(y) < \mathrm{key}(x)$, and the inductive hypothesis guarantees that $\mathrm{insertBy}(\mathrm{key}, x, z :: zs)$ is sorted with head either $x$ (if $\mathrm{key}(x) \le \mathrm{key}(z)$) or $z$, both having key $\ge \mathrm{key}(y)$. Structural induction on $xs$ completes the proof.
+\end{proof}
+
+\begin{theorem}[Permutation and Multiplicity Preservation]
+For every list $xs$, $\mathrm{Perm}(xs, \mathrm{insertionSort}(\mathrm{key}, xs))$. Consequently, $|\mathrm{insertionSort}(\mathrm{key}, xs)| = |xs|$, and whenever $\alpha$ has decidable equality, every element $a \in \alpha$ occurs with the same multiplicity in $\mathrm{insertionSort}(\mathrm{key}, xs)$ as in $xs$.
+\end{theorem}
+\begin{proof}
+By induction on $ys$, $\mathrm{Perm}(x :: ys, \mathrm{insertBy}(\mathrm{key}, x, ys))$: when $\mathrm{key}(x) > \mathrm{key}(y)$, swapping $x$ and $y$ and applying the inductive hypothesis under $y :: (\cdot)$ yields the result. Induction on $xs$ then gives $\mathrm{Perm}(xs, \mathrm{insertionSort}(\mathrm{key}, xs))$. Both length and element counts are invariant under $\mathrm{Perm}$.
+\end{proof}
+
+\begin{lemma}[Key-Filter Commutation]
+For all $k \in \mathbb{N}$, $x \in \alpha$, and $xs \in \mathrm{List}\;\alpha$,
+\[
+\mathrm{filter}(\mathrm{key}(\cdot) = k,\; \mathrm{insertBy}(\mathrm{key}, x, xs)) = \mathrm{filter}(\mathrm{key}(\cdot) = k,\; x :: xs).
+\]
+\end{lemma}
+\begin{proof}
+By structural induction on $xs$. The base case $xs = []$ is immediate. For $xs = y :: ys$, if $\mathrm{key}(x) \le \mathrm{key}(y)$ then $\mathrm{insertBy}(\mathrm{key}, x, y :: ys) = x :: y :: ys$ and the equality is reflexive. Otherwise $\mathrm{key}(y) < \mathrm{key}(x)$:
+\begin{itemize}
+\item If $\mathrm{key}(y) = k$, then $\mathrm{key}(x) \ne k$. Filtering $y :: \mathrm{insertBy}(\mathrm{key}, x, ys)$ keeps $y$ and applies the inductive hypothesis, yielding $y :: \mathrm{filter}(\mathrm{key}(\cdot) = k,\; x :: ys) = y :: \mathrm{filter}(\mathrm{key}(\cdot) = k,\; ys) = \mathrm{filter}(\mathrm{key}(\cdot) = k,\; x :: y :: ys)$.
+\item If $\mathrm{key}(y) \ne k$, then $y$ is discarded on both sides, and the equality reduces directly to the inductive hypothesis.
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Stability]
+For every list $xs$ and every key $k \in \mathbb{N}$,
+\[
+\mathrm{filter}(\mathrm{key}(\cdot) = k,\; \mathrm{insertionSort}(\mathrm{key}, xs)) = \mathrm{filter}(\mathrm{key}(\cdot) = k,\; xs).
+\]
+\end{theorem}
+\begin{proof}
+By structural induction on $xs$. The base case is trivial. For $x :: xs$, the key-filter commutation lemma rewrites the left-hand side to $\mathrm{filter}(\mathrm{key}(\cdot) = k,\; x :: \mathrm{insertionSort}(\mathrm{key}, xs))$, and applying the inductive hypothesis to the tail yields $\mathrm{filter}(\mathrm{key}(\cdot) = k,\; x :: xs)$.
+\end{proof}
+
+\section{Lean 4 Verification}
+All results are formalized in \texttt{Theorem.lean} under namespace \texttt{Algorithms.InsertionSort} in pure Lean~4 (`v4.36.0`) with zero external imports and zero \texttt{sorry}.
+
+\end{document}

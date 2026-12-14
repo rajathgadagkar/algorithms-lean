@@ -1,0 +1,74 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Breadth-First Search: Unweighted Shortest-Path Optimality}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the unweighted shortest-path optimality of Breadth-First Search (Moore 1959, Lee 1961) on finite directed graphs. Combining a layered BFS invariant with a self-contained proof of the finite pigeonhole principle and cycle-splicing bound, we prove that BFS assigns every reachable vertex its exact shortest-path length and leaves unreachable vertices unassigned.
+\end{abstract}
+
+\section{Introduction}
+Breadth-First Search (BFS), introduced by Moore (1959) and Lee (1961), explores a finite directed graph $G = (V, E)$ in concentric distance layers $L_0, L_1, \dots, L_n$ from a source vertex $s$. We formalize layered BFS on $V = \mathrm{Fin}\ n$ in pure Lean~4 and establish both shortest-path optimality and exact unreachability characterization.
+
+\section{Definitions}
+\begin{definition}[Directed Paths and Shortest Distance]
+Let $G$ be a directed graph on $\mathrm{Fin}\ n$ with adjacency relation $\mathrm{adj} : \mathrm{Fin}\ n \times \mathrm{Fin}\ n \to \mathrm{Bool}$. The relation $\mathrm{PathOfLen}(G, u, v, k)$ is generated inductively by:
+\begin{enumerate}
+    \item $\mathrm{PathOfLen}(G, u, u, 0)$;
+    \item if $\mathrm{PathOfLen}(G, u, v, k)$ and $\mathrm{adj}(v, w) = \mathrm{true}$, then $\mathrm{PathOfLen}(G, u, w, k + 1)$.
+\end{enumerate}
+Write $\mathrm{Reachable}(G, s, v)$ for $\exists k,\; \mathrm{PathOfLen}(G, s, v, k)$, and $\mathrm{IsShortestDist}(G, s, v, d)$ for $\mathrm{PathOfLen}(G, s, v, d) \land \forall d' < d,\; \neg\,\mathrm{PathOfLen}(G, s, v, d')$.
+\end{definition}
+
+\begin{definition}[Layered BFS]
+Define $\mathrm{bfsRun}(G, s, k) : \mathrm{Fin}\ n \to \mathrm{Option}\ \mathbb{N}$ by recursion on $k$:
+\begin{itemize}
+    \item $\mathrm{bfsRun}(G, s, 0)(v) = \mathrm{some}\ 0$ if $v = s$, and $\mathrm{none}$ otherwise;
+    \item $\mathrm{bfsRun}(G, s, k+1)(w)$ preserves $\mathrm{bfsRun}(G, s, k)(w)$ if it is already $\mathrm{some}\ d$, and otherwise assigns $\mathrm{some}(k+1)$ if there exists $v \in \mathrm{Fin}\ n$ with $\mathrm{bfsRun}(G, s, k)(v) = \mathrm{some}\ k$ and $\mathrm{adj}(v, w) = \mathrm{true}$, or $\mathrm{none}$ otherwise.
+\end{itemize}
+Let $\mathrm{bfsDist}(G, s, v) = \mathrm{bfsRun}(G, s, n)(v)$.
+\end{definition}
+
+\section{Main Results}
+\begin{lemma}[Pigeonhole Simple-Path Bound]
+If $\mathrm{PathOfLen}(G, s, v, k)$, then there exists $d < n$ such that $\mathrm{PathOfLen}(G, s, v, d)$.
+\end{lemma}
+\begin{proof}
+By well-founded induction on $k$. If $k < n$, take $d = k$. Otherwise $k + 1 > n$. Extracting the vertex sequence $f : \mathrm{Fin}(k+1) \to \mathrm{Fin}\ n$ along the path, the finite pigeonhole principle yields indices $i < j$ with $f(i) = f(j)$. Concatenating the prefix $f(0) \rightsquigarrow f(i)$ with the suffix $f(j) \rightsquigarrow f(k)$ produces a valid path from $s$ to $v$ of strictly smaller length $i + (k - j) < k$, to which the induction hypothesis applies.
+\end{proof}
+
+\begin{lemma}[BFS Layer Invariant]
+For all $k \in \mathbb{N}$, $v \in \mathrm{Fin}\ n$, and $d \in \mathbb{N}$,
+\[
+\mathrm{bfsRun}(G, s, k)(v) = \mathrm{some}\ d \iff d \le k \;\land\; \mathrm{IsShortestDist}(G, s, v, d).
+\]
+\end{lemma}
+\begin{proof}
+By induction on $k$. The base case $k = 0$ is immediate. For $k + 1$, if $w$ already received $\mathrm{some}\ d_0$ at layer $k$, then $d_0 \le k$ is already its unique shortest-path length and is preserved. If $\mathrm{bfsRun}(G, s, k)(w) = \mathrm{none}$, then $w$ has no path of length $\le k$ (otherwise its minimum path length would have been assigned by layer $k$). Thus $w$ receives $\mathrm{some}(k+1)$ if and only if some predecessor $v$ has shortest-path length $k$, which holds if and only if $k+1$ is the exact shortest-path length from $s$ to $w$.
+\end{proof}
+
+\begin{theorem}[BFS Unweighted Shortest-Path Optimality]
+For every finite directed graph $G$ on $\mathrm{Fin}\ n$, $s, v \in \mathrm{Fin}\ n$, and $d \in \mathbb{N}$:
+\begin{enumerate}
+    \item $\mathrm{bfsDist}(G, s, v) = \mathrm{some}\ d \iff \mathrm{PathOfLen}(G, s, v, d) \land \forall d' < d,\; \neg\,\mathrm{PathOfLen}(G, s, v, d')$;
+    \item $\mathrm{bfsDist}(G, s, v) = \mathrm{none} \iff \neg\,\mathrm{Reachable}(G, s, v)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1) follows from Lemma~2 at $k = n$ together with Lemma~1, which ensures every shortest-path length satisfies $d < n \le n$. Part~(2) follows from Part~(1) and the well-ordering principle on $\mathbb{N}$: if $v$ is reachable, it has a minimum path length $d$, forcing $\mathrm{bfsDist}(G, s, v) = \mathrm{some}\ d \neq \mathrm{none}$; conversely, if $\mathrm{bfsDist}(G, s, v) = \mathrm{some}\ d$, then $v$ is reachable in $d$ steps.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.BFSShortestPaths}, with zero external dependencies and only standard Lean core axioms.
+
+\end{document}

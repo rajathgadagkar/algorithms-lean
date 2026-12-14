@@ -1,0 +1,71 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{A 2-Approximation Algorithm for Minimum Vertex Cover via Maximal Matching}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 the Gavril--Yannakakis (1974) 2-approximation algorithm for Minimum Vertex Cover: given any maximal matching $M$ of a finite undirected simple graph $G$, the set $V(M)$ of all endpoints of edges in $M$ is a valid vertex cover of size $|V(M)| = 2|M| \le 2|C^*|$ for every vertex cover $C^*$ of $G$. We also formalize a constructive greedy maximal matching algorithm and prove its end-to-end 2-approximation guarantee.
+\end{abstract}
+
+\section{Definitions}
+Let $G = (V, E)$ be a finite undirected simple graph with vertex set $V = \mathrm{Fin}\,n$ and symmetric, loopless adjacency predicate $\mathrm{adj} : V \times V \to \mathsf{Bool}$.
+
+\begin{definition}[Vertex Cover, Matching, Maximal Matching]
+\begin{itemize}
+  \item A list $C$ of vertices is a \emph{vertex cover} of $G$ if every edge $(u, v)$ with $\mathrm{adj}(u, v) = \mathsf{true}$ satisfies $u \in C \lor v \in C$.
+  \item A list $M$ of edges is a \emph{matching} if every $(u, v) \in M$ satisfies $\mathrm{adj}(u, v) = \mathsf{true}$ and the flattened endpoint list $V(M) = \mathrm{endpoints}(M)$ has no duplicate vertices.
+  \item A matching $M$ is \emph{maximal} if no edge $(u, v)$ of $G$ can be prepended to $M$ while preserving the matching property.
+\end{itemize}
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Matching Lower Bound]
+For every matching $M$ and every vertex cover $C$ of $G$,
+\[
+|M| \le |C|.
+\]
+\end{theorem}
+
+\begin{proof}
+We prove by induction on $M$ that any list $C$ hitting every edge of a vertex-disjoint edge list $M$ satisfies $|M| \le |C|$. The empty case is trivial. For $M = (u, v) :: M'$, at least one endpoint $w \in \{u, v\}$ lies in $C$. Because $V(M)$ is duplicate-free, $w \notin V(M')$, so removing one occurrence of $w$ from $C$ yields $C' = C.\mathrm{erase}(w)$ with $|C'| + 1 = |C|$ that still hits every edge of $M'$. By the inductive hypothesis, $|M'| \le |C'|$, hence $|M| = |M'| + 1 \le |C|$.
+\end{proof}
+
+\begin{theorem}[Feasibility]
+If $M$ is a maximal matching of $G$, then $V(M)$ is a valid vertex cover of $G$.
+\end{theorem}
+
+\begin{proof}
+Suppose for contradiction that some edge $(u, v)$ of $G$ has $u \notin V(M)$ and $v \notin V(M)$. Since $G$ is loopless, $u \ne v$, so $V((u, v) :: M) = u :: v :: V(M)$ is duplicate-free. Thus $(u, v) :: M$ is a valid matching, contradicting the maximality of $M$.
+\end{proof}
+
+\begin{theorem}[2-Approximation Guarantee]
+If $M$ is a maximal matching of $G$, then $V(M)$ is a duplicate-free vertex cover of $G$ satisfying
+\[
+|V(M)| = 2|M| \le 2|C^*|
+\]
+for every vertex cover $C^*$ of $G$. In particular, $|V(M)| \le 2\,\mathrm{OPT}$.
+\end{theorem}
+
+\begin{proof}
+Immediate from Feasibility, $|V(M)| = 2|M|$, and the Matching Lower Bound $|M| \le |C^*|$.
+\end{proof}
+
+\begin{theorem}[Constructive Greedy Algorithm]
+Scanning all vertex pairs $(u, v) \in V \times V$ and greedily inserting $(u, v)$ into $M$ whenever $\mathrm{adj}(u, v) = \mathsf{true}$ and $u, v \notin V(M)$ produces a maximal matching $M$, and hence a duplicate-free vertex cover $V(M)$ of size at most $2|C^*|$ for every vertex cover $C^*$ of $G$.
+\end{theorem}
+
+\section{Formalization Notes}
+All definitions, proofs, and the constructive greedy algorithm are mechanized in pure Lean~4 (`v4.36.0`) with zero external dependencies and zero `sorry`s in \texttt{Algorithms.VertexCoverApprox}.
+
+\end{document}

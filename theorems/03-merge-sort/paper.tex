@@ -1,0 +1,89 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Merge Sort: Divide-and-Conquer Correctness and Permutation\\
+\large Formalized in Pure Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize top-down merge sort on lists of natural numbers in pure Lean~4 (`v4.36.0`), proving well-founded termination, sortedness of the output, preservation of all element multiplicities (permutation), and length preservation with zero external dependencies.
+\end{abstract}
+
+\section{Historical Context}
+Merge sort was devised by John von Neumann in 1945 for the EDVAC computer. As the prototypical divide-and-conquer sorting algorithm, it partitions an input of length $n$ into two halves of lengths $\lfloor n/2 \rfloor$ and $\lceil n/2 \rceil$, sorts each recursively, and merges the two sorted halves in linear time, achieving optimal $O(n \log n)$ worst-case comparison complexity.
+
+\section{Definitions}
+\begin{definition}[Sortedness and Permutation]
+A list $L$ of natural numbers is \emph{sorted} ($\mathrm{Sorted}(L)$) if it is empty, a singleton, or of the form $x :: y :: ys$ with $x \le y$ and $\mathrm{Sorted}(y :: ys)$. For $a \in \mathbb{N}$, let $\mathrm{count}(a, L)$ denote the number of occurrences of $a$ in $L$. Two lists $L_1, L_2$ are \emph{permutations} ($\mathrm{Perm}(L_1, L_2)$) if $\mathrm{count}(a, L_1) = \mathrm{count}(a, L_2)$ for all $a \in \mathbb{N}$.
+\end{definition}
+
+\begin{definition}[Merge and Top-Down Merge Sort]
+Define $\mathrm{merge} : \mathrm{List}\;\mathbb{N} \to \mathrm{List}\;\mathbb{N} \to \mathrm{List}\;\mathbb{N}$ by well-founded recursion on $|xs| + |ys|$:
+\begin{align*}
+\mathrm{merge}([], ys) &= ys, \qquad \mathrm{merge}(xs, []) = xs, \\
+\mathrm{merge}(x :: xs, y :: ys) &=
+\begin{cases}
+x :: \mathrm{merge}(xs, y :: ys) & \text{if } x \le y,\\
+y :: \mathrm{merge}(x :: xs, ys) & \text{otherwise.}
+\end{cases}
+\end{align*}
+Define $\mathrm{mergeSort} : \mathrm{List}\;\mathbb{N} \to \mathrm{List}\;\mathbb{N}$ by well-founded recursion on $|xs|$:
+\[
+\mathrm{mergeSort}(xs) =
+\begin{cases}
+xs & \text{if } |xs| < 2,\\
+\mathrm{merge}\bigl(\mathrm{mergeSort}(\mathrm{take}(m, xs)),\; \mathrm{mergeSort}(\mathrm{drop}(m, xs))\bigr) & \text{if } |xs| \ge 2,
+\end{cases}
+\]
+where $m = \lfloor |xs|/2 \rfloor$.
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{lemma}[Merge Correctness]
+For all lists $xs, ys \in \mathrm{List}\;\mathbb{N}$ and $a \in \mathbb{N}$:
+\begin{enumerate}
+\item If $z \in \mathrm{merge}(xs, ys)$, then $z \in xs$ or $z \in ys$.
+\item If $\mathrm{Sorted}(xs)$ and $\mathrm{Sorted}(ys)$, then $\mathrm{Sorted}(\mathrm{merge}(xs, ys))$.
+\item $\mathrm{count}(a, \mathrm{merge}(xs, ys)) = \mathrm{count}(a, xs) + \mathrm{count}(a, ys)$.
+\item $|\mathrm{merge}(xs, ys)| = |xs| + |ys|$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+All four claims follow by well-founded induction on $|xs| + |ys|$. For~(2), when $x \le y$ and $\mathrm{Sorted}(x :: xs)$, $\mathrm{Sorted}(y :: ys)$, the inductive hypothesis gives $\mathrm{Sorted}(\mathrm{merge}(xs, y :: ys))$. By~(1), every element $z \in \mathrm{merge}(xs, y :: ys)$ lies in $xs$ (hence $x \le z$) or in $y :: ys$ (hence $x \le y \le z$), so prepending $x$ preserves sortedness. The case $y < x$ is symmetric.
+\end{proof}
+
+\begin{theorem}[Total Correctness of Merge Sort]
+For every list $xs \in \mathrm{List}\;\mathbb{N}$:
+\begin{enumerate}
+\item $\mathrm{Sorted}(\mathrm{mergeSort}(xs))$,
+\item $\mathrm{Perm}(xs, \mathrm{mergeSort}(xs))$, and
+\item $|\mathrm{mergeSort}(xs)| = |xs|$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Each property is proved by strong induction on $n = |xs|$. When $n < 2$, $xs$ is either $[]$ or $[x]$, both trivially sorted, and $\mathrm{mergeSort}(xs) = xs$. When $n \ge 2$, let $m = \lfloor n/2 \rfloor$; then $|\mathrm{take}(m, xs)| = m < n$ and $|\mathrm{drop}(m, xs)| = n - m < n$.
+\begin{itemize}
+\item Sortedness follows directly from the inductive hypotheses and Lemma~1(2).
+\item For any $a \in \mathbb{N}$, Lemma~1(3) and the inductive hypotheses give
+\[
+\mathrm{count}(a, \mathrm{mergeSort}(xs)) = \mathrm{count}(a, \mathrm{take}(m, xs)) + \mathrm{count}(a, \mathrm{drop}(m, xs)) = \mathrm{count}(a, xs),
+\]
+using $\mathrm{take}(m, xs) \mathbin{+\!+} \mathrm{drop}(m, xs) = xs$.
+\item Length preservation follows from Lemma~1(4) and $m + (n - m) = n$.
+\end{itemize}
+\end{proof}
+
+\section{Lean 4 Verification}
+All results are formalized in \texttt{Theorem.lean} under namespace \texttt{Algorithms.MergeSort} in pure Lean~4 (`v4.36.0`) with zero external imports and zero \texttt{sorry}.
+
+\end{document}

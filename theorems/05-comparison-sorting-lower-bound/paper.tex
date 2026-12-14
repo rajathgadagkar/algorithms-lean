@@ -1,0 +1,93 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Information-Theoretic $\Omega(n \log n)$ Lower Bound for Comparison Sorting\\
+\large Formalized in Pure Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize the Ford--Johnson (1959) and Knuth (1973) decision-tree lower bound for comparison-based sorting in pure Lean~4 (`v4.36.0`) with zero external dependencies. We prove that every binary comparison decision tree correctly sorting all $n!$ permutations of $\{0, \dots, n-1\}$ has depth $d$ satisfying $\lfloor n/2 \rfloor^{\lfloor n/2 \rfloor} \le n! \le 2^d$, establishing the tight $\Omega(n \log n)$ worst-case lower bound.
+\end{abstract}
+
+\section{Historical Context}
+The comparison-sorting lower bound was established by Ford and Johnson (1959) and popularized via decision trees by Knuth (1973). It demonstrates that the $O(n \log n)$ worst-case comparison complexity of algorithms such as Merge Sort is asymptotically optimal among all comparison-based sorting algorithms.
+
+\section{Decision Trees and Pigeonhole Counting}
+\begin{definition}[Binary Comparison Decision Tree]
+A \emph{decision tree} $t$ with outputs in $\alpha$ is either a leaf $\mathrm{leaf}(\mathrm{out})$ or an internal comparison node $\mathrm{branch}(i, j, l, r)$. Its \emph{depth} $\mathrm{depth}(t)$ and \emph{leaf count} $\mathrm{leaves}(t)$ are defined by $\mathrm{depth}(\mathrm{leaf}(\cdot)) = 0$, $\mathrm{leaves}(\mathrm{leaf}(\cdot)) = 1$, and
+\[
+\mathrm{depth}(\mathrm{branch}(i, j, l, r)) = 1 + \max(\mathrm{depth}(l), \mathrm{depth}(r)), \quad
+\mathrm{leaves}(\mathrm{branch}(i, j, l, r)) = \mathrm{leaves}(l) + \mathrm{leaves}(r).
+\]
+Given a comparison oracle $\mathrm{cmp} : \mathbb{N} \to \mathbb{N} \to \mathrm{Bool}$, evaluation $\mathrm{eval}(t, \mathrm{cmp})$ follows $l$ when $\mathrm{cmp}(i, j) = \mathrm{true}$ and $r$ otherwise.
+\end{definition}
+
+\begin{lemma}[Leaf Bound and Distinguishability]
+For every decision tree $t$, $\mathrm{leaves}(t) \le 2^{\mathrm{depth}(t)}$. Consequently, if $t$ produces pairwise distinct outputs on a list of $m$ comparison oracles, then $m \le 2^{\mathrm{depth}(t)}$.
+\end{lemma}
+\begin{proof}
+The leaf bound follows by structural induction on $t$:
+\[
+\mathrm{leaves}(l) + \mathrm{leaves}(r) \le 2^{\mathrm{depth}(l)} + 2^{\mathrm{depth}(r)} \le 2 \cdot 2^{\max(\mathrm{depth}(l), \mathrm{depth}(r))} = 2^{1 + \max(\mathrm{depth}(l), \mathrm{depth}(r))}.
+\]
+Every output $\mathrm{eval}(t, \mathrm{cmp})$ belongs to the list $\mathrm{leafOutputs}(t)$ of length $\mathrm{leaves}(t)$. By the list pigeonhole principle (a duplicate-free list contained in a list of length $L$ has length at most $L$), $m \le \mathrm{leaves}(t) \le 2^{\mathrm{depth}(t)}$.
+\end{proof}
+
+\section{Permutations and Valid Comparison Sorters}
+\begin{definition}[Enumeration of Permutations]
+Define $\mathrm{allPerms}(0) = [[]]$ and $\mathrm{allPerms}(n+1)$ by inserting $n$ at every position $0, \dots, n$ of each permutation in $\mathrm{allPerms}(n)$.
+\end{definition}
+
+\begin{lemma}[Cardinality and Distinctness]
+For every $n \in \mathbb{N}$, $|\mathrm{allPerms}(n)| = n!$ and all elements of $\mathrm{allPerms}(n)$ are pairwise distinct.
+\end{lemma}
+\begin{proof}
+By induction on $n$: each permutation $p \in \mathrm{allPerms}(n)$ has length $n$ and elements strictly less than $n$, so inserting $n$ yields $n+1$ distinct permutations (distinguished by the index of $n$). Two distinct parents $p \ne q$ yield disjoint sets of children because filtering out $n$ recovers the parent uniquely.
+\end{proof}
+
+\begin{definition}[Valid Comparison Sorter]
+For an input list $p$, let $\mathrm{cmp}_p(i, j) = [p[i] \le p[j]]$. A decision tree $t : \mathrm{DecisionTree}(\mathrm{List}\;\mathbb{N})$ is a \emph{valid comparison sorter for size $n$} if for every $p \in \mathrm{allPerms}(n)$, the output $\pi = \mathrm{eval}(t, \mathrm{cmp}_p)$ has length $n$, satisfies $\forall k \in \pi,\; k < n$, and satisfies $\pi.\mathrm{map}(k \mapsto p[k]) = [0, 1, \dots, n-1]$.
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Comparison Sorting Lower Bound]
+If $t$ is a valid comparison sorter for size $n$, then
+\[
+n! \le 2^{\mathrm{depth}(t)}.
+\]
+\end{theorem}
+\begin{proof}
+Suppose $p, q \in \mathrm{allPerms}(n)$ yield the same output $\pi = \mathrm{eval}(t, \mathrm{cmp}_p) = \mathrm{eval}(t, \mathrm{cmp}_q)$. Since $\pi.\mathrm{map}(k \mapsto p[k]) = [0, \dots, n-1]$ has no duplicates, $\pi$ itself has no duplicates. Because $|\pi| = n$ and every entry of $\pi$ lies in $\{0, \dots, n-1\}$, the pigeonhole principle implies every $j < n$ appears in $\pi$. From $\pi.\mathrm{map}(k \mapsto p[k]) = \pi.\mathrm{map}(k \mapsto q[k])$ we deduce $p[j] = q[j]$ for all $j < n$, hence $p = q$. Thus $p \mapsto \mathrm{eval}(t, \mathrm{cmp}_p)$ is injective on $\mathrm{allPerms}(n)$, so Lemmas~1 and~2 give $n! = |\mathrm{allPerms}(n)| \le 2^{\mathrm{depth}(t)}$.
+\end{proof}
+
+\begin{theorem}[Stirling-Style $\Omega(n \log n)$ Lower Bound]
+For all $n \in \mathbb{N}$, $\lfloor n/2 \rfloor^{\lfloor n/2 \rfloor} \le n!$. Consequently, every valid comparison sorter $t$ for size $n$ satisfies
+\[
+\left\lfloor \frac{n}{2} \right\rfloor^{\lfloor n/2 \rfloor} \le 2^{\mathrm{depth}(t)}.
+\]
+\end{theorem}
+\begin{proof}
+By induction on $b$, $a! \cdot a^b \le (a+b)!$ for all $a, b \in \mathbb{N}$: the base $b = 0$ is trivial, and for $b + 1$,
+\[
+a! \cdot a^{b+1} = (a! \cdot a^b) \cdot a \le (a+b)! \cdot a \le (a+b)! \cdot (a+b+1) = (a+b+1)!.
+\]
+Setting $a = b = k = \lfloor n/2 \rfloor$ and using $1 \le k!$ and $2k \le n$ gives
+\[
+k^k \le k! \cdot k^k \le (2k)! \le n! \le 2^{\mathrm{depth}(t)}. \qedhere
+\]
+\end{proof}
+
+\section{Lean 4 Verification}
+All results are formalized in \texttt{Theorem.lean} under namespace \texttt{Algorithms.ComparisonSortingLowerBound} in pure Lean~4 (`v4.36.0`) with zero external imports and zero \texttt{sorry}.
+
+\end{document}

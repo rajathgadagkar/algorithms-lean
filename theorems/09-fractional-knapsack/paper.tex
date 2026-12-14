@@ -1,0 +1,65 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Fractional Knapsack: Greedy Ratio-Order Optimality (Dantzig 1957):\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean 4 (zero external dependencies) of Dantzig's greedy ratio-order optimality theorem for the Fractional Knapsack problem (1957). Using exact non-negative rational arithmetic (\texttt{NNRat}) and a subtraction-free LP-duality / threshold-item exchange inequality, we prove that the greedy allocation is feasible and maximizes total value over all feasible fractional allocations.
+\end{abstract}
+
+\section{Introduction}
+In 1957, G.~B.~Dantzig showed that the linear relaxation of the knapsack problem is solved exactly by ordering items in non-increasing order of value-to-weight ratio $v_i / w_i$ and greedily packing items until the capacity $W$ is saturated. Our formalization avoids floating-point approximations entirely by defining exact non-negative rationals $\mathrm{NNRat} = \{(p, q) \in \mathbb{N} \times \mathbb{N}_{>0}\}$ with cross-multiplied order $p_1/q_1 \le p_2/q_2 \iff p_1 q_2 \le p_2 q_1$.
+
+\section{Problem Formulation}
+Each item $i$ has weight $w_i > 0$ and value $v_i \ge 0$. A list of items is \emph{ratio-sorted} if $v_j w_i \le v_i w_j$ whenever $i$ precedes $j$. A fractional allocation $x = (x_1, \dots, x_n) \in \mathrm{NNRat}^n$ is \emph{feasible} for capacity $W \in \mathbb{N}$ if $x_i \le 1$ for all $i$ and $\sum_i x_i w_i \le W$. The greedy allocation $g = \mathrm{greedyKnapsack}(W, \mathrm{items})$ sets $g_i = 1$ while $w_i \le \mathrm{rem}$, sets $g_k = \mathrm{rem} / w_k$ at the first item with $w_k > \mathrm{rem}$, and sets $g_j = 0$ thereafter.
+
+\section{Main Results}
+
+\begin{lemma}[Threshold / LP-Duality Lemma]
+Let $\mathrm{items}$ be ratio-sorted and suppose $W < \sum_i w_i$. Then there exists a threshold item $\mathrm{piv} \in \mathrm{items}$ such that $W \le \sum_i g_i w_i$ and, for every allocation $x \in \mathrm{NNRat}^n$ with $x_i \le 1$,
+\[
+  \left(\sum_i x_i v_i\right) w_{\mathrm{piv}} + \left(\sum_i g_i w_i\right) v_{\mathrm{piv}}
+  \;\le\;
+  \left(\sum_i g_i v_i\right) w_{\mathrm{piv}} + \left(\sum_i x_i w_i\right) v_{\mathrm{piv}}.
+\]
+\end{lemma}
+\begin{proof}
+By structural induction on $\mathrm{items} = \mathrm{it} :: \mathrm{rest}$. If $w_{\mathrm{it}} \le \mathrm{rem}$, the induction hypothesis on $\mathrm{rest}$ with $\mathrm{rem} - w_{\mathrm{it}}$ supplies $\mathrm{piv} \in \mathrm{rest}$; since $\mathrm{items}$ is ratio-sorted, $v_{\mathrm{piv}} w_{\mathrm{it}} \le v_{\mathrm{it}} w_{\mathrm{piv}}$ and $x_0 \le 1 = g_0$, giving the subtraction-free head exchange inequality
+\[
+  x_0 v_{\mathrm{it}} w_{\mathrm{piv}} + 1 \cdot w_{\mathrm{it}} v_{\mathrm{piv}}
+  \le
+  1 \cdot v_{\mathrm{it}} w_{\mathrm{piv}} + x_0 w_{\mathrm{it}} v_{\mathrm{piv}},
+\]
+which adds to the inductive inequality on $\mathrm{rest}$. If instead $\mathrm{rem} < w_{\mathrm{it}}$, then $\mathrm{piv} = \mathrm{it}$: for $\mathrm{it}$ itself the two sides are algebraically equivalent, and for every item $j \in \mathrm{rest}$ we have $g_j = 0$ and $v_j w_{\mathrm{it}} \le v_{\mathrm{it}} w_j$, so $\left(\sum_{j \in \mathrm{rest}} x_j v_j\right) w_{\mathrm{it}} \le \left(\sum_{j \in \mathrm{rest}} x_j w_j\right) v_{\mathrm{it}}$.
+\end{proof}
+
+\begin{theorem}[Fractional Knapsack Optimality, Dantzig 1957]
+For every capacity $W \in \mathbb{N}$ and ratio-sorted list $\mathrm{items}$, the greedy allocation $g = \mathrm{greedyKnapsack}(W, \mathrm{items})$ is feasible, and for every feasible fractional allocation $x$,
+\[
+  \sum_i x_i v_i \le \sum_i g_i v_i.
+\]
+\end{theorem}
+\begin{proof}
+If $\sum_i w_i \le W$, then $g_i = 1 \ge x_i$ for all $i$, so $\sum_i x_i v_i \le \sum_i g_i v_i$ immediately. Otherwise $W < \sum_i w_i$; applying the Threshold Lemma and using $\sum_i x_i w_i \le W \le \sum_i g_i w_i$ yields
+\[
+  \left(\sum_i x_i v_i\right) w_{\mathrm{piv}} + \left(\sum_i g_i w_i\right) v_{\mathrm{piv}}
+  \le
+  \left(\sum_i g_i v_i\right) w_{\mathrm{piv}} + \left(\sum_i g_i w_i\right) v_{\mathrm{piv}}.
+\]
+Cancelling $\left(\sum_i g_i w_i\right) v_{\mathrm{piv}}$ and dividing by $w_{\mathrm{piv}} > 0$ gives $\sum_i x_i v_i \le \sum_i g_i v_i$.
+\end{proof}
+
+\section{Formal Verification}
+The complete proof is verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. \texttt{greedyKnapsack\_feasible} uses only \texttt{[propext, Quot.sound]}; \texttt{fractional\_knapsack\_optimal} uses \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

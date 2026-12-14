@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Dijkstra's Algorithm: Non-Negative Shortest-Path Optimality}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a complete proof and pure Lean~4 formalization of Dijkstra's (1959) single-source shortest-path algorithm for finite directed graphs with non-negative edge weights. We establish the settled-set loop invariant for all iterations and prove total optimality after $n = |V|$ iterations: every reachable vertex receives its exact shortest-path weight, and every unreachable vertex remains at $+\infty$.
+\end{abstract}
+
+\section{Model and Algorithm}
+
+Let $V = \{0, \dots, n - 1\}$ and let $G = (V, w)$ be a weighted directed graph with partial edge-weight function $w : V \times V \to \mathbb{N} \cup \{\infty\}$. A \emph{walk} $s \leadsto v$ of weight $d \in \mathbb{N}$ is defined inductively by the empty walk $u \leadsto u$ of weight $0$ and edge extension $(u \leadsto v \text{ of weight } d) + (v \to w \text{ of weight } \omega) \implies (u \leadsto w \text{ of weight } d + \omega)$.
+
+Fix a source $s \in V$. Dijkstra's algorithm maintains a state $(S, \mathrm{dist})$ where $S \subseteq V$ is the settled set and $\mathrm{dist} : V \to \mathbb{N} \cup \{\infty\}$ holds tentative distances, initialized to $S_0 = \emptyset$, $\mathrm{dist}_0(s) = 0$, and $\mathrm{dist}_0(v) = \infty$ for $v \neq s$. At each step, if an unsettled vertex with finite tentative distance exists, the algorithm selects $u \notin S$ minimizing $\mathrm{dist}(u)$, adds $u$ to $S$, and relaxes every outgoing edge $(u, v)$ by setting $\mathrm{dist}'(v) = \min(\mathrm{dist}(v), \mathrm{dist}(u) + w(u, v))$.
+
+\section{Invariant and Optimality}
+
+\begin{lemma}[First-Unsettled Crossing]
+Let $S \subseteq V$ with $s \in S$ and $v \notin S$. For any walk $s \leadsto v$ of weight $d$, there exist vertices $x \in S$, $y \notin S$ and weights $d_x, \omega \in \mathbb{N}$ such that $w(x, y) = \omega$, there is a walk $s \leadsto x$ of weight $d_x$, and $d_x + \omega \le d$.
+\end{lemma}
+
+\begin{proof}
+By induction on the walk $s \leadsto v$. The empty walk is impossible since $s \in S$ and $v \notin S$. For a walk ending with edge $a \to b$ of weight $\omega$ after a prefix $s \leadsto a$ of weight $d_a$: if $a \in S$, take $(x, y) = (a, b)$; if $a \notin S$, apply the induction hypothesis to $s \leadsto a$ and note $d_x + \omega' \le d_a \le d_a + \omega$ by non-negativity of $\omega \in \mathbb{N}$.
+\end{proof}
+
+\begin{theorem}[Settled-Set Invariant]
+After any $k \ge 0$ iterations, the state $(S_k, \mathrm{dist}_k)$ satisfies:
+\begin{enumerate}
+  \item \textbf{Soundness:} If $\mathrm{dist}_k(v) = d < \infty$, there exists a walk $s \leadsto v$ of weight $d$.
+  \item \textbf{Source bound:} $\mathrm{dist}_k(s) \le 0$.
+  \item \textbf{Settled exactness:} For every $v \in S_k$, $\mathrm{dist}_k(v) = d < \infty$ is the exact shortest-path distance from $s$ to $v$.
+  \item \textbf{Frontier relaxation:} For every $x \in S_k$ and edge $x \to y$, $\mathrm{dist}_k(y) \le \mathrm{dist}_k(x) + w(x, y)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By induction on $k$. The base case $k = 0$ is immediate. For the step $k \to k + 1$, suppose $u \notin S_k$ minimizes $\mathrm{dist}_k(u) = d_u < \infty$. To see that $d_u$ is optimal for $u$, let $s \leadsto u$ be any walk of weight $d'$. If $s \notin S_k$, then $d_u \le \mathrm{dist}_k(s) \le 0 \le d'$. If $s \in S_k$, the First-Unsettled Crossing Lemma gives $x \in S_k$, $y \notin S_k$ with $d_x + w(x, y) \le d'$. By settled exactness at $x$, $\mathrm{dist}_k(x) \le d_x$; by frontier relaxation, $\mathrm{dist}_k(y) \le \mathrm{dist}_k(x) + w(x, y)$; and by greedy selection of $u$, $d_u \le \mathrm{dist}_k(y) \le d'$. Relaxing outgoing edges of $u$ only decreases tentative distances along valid walks, so no optimal distance (including $u$ and all $v \in S_k$) changes, and all four invariants are preserved.
+\end{proof}
+
+\begin{theorem}[Total Optimality, Dijkstra 1959]
+After $n = |V|$ iterations, for every $v \in V$:
+\[
+  \mathrm{dist}_n(v) = d < \infty \iff d \text{ is the exact shortest-path weight from } s \text{ to } v,
+\]
+and $\mathrm{dist}_n(v) = \infty$ if and only if $v$ is unreachable from $s$.
+\end{theorem}
+
+\begin{proof}
+Every active step increases $|S_k|$ by $1$, and $|S_k| \le n$, so after $n$ steps no unsettled vertex has finite tentative distance. If $v$ is reachable from $s$, then $v \in S_n$ (otherwise either $s \notin S_n$ contradicting $\mathrm{dist}_n(s) \le 0$, or the crossing lemma yields an unsettled $y$ with finite $\mathrm{dist}_n(y)$ by frontier relaxation), so settled exactness gives the exact shortest-path distance. Conversely, if $v$ is unreachable, soundness forces $\mathrm{dist}_n(v) = \infty$.
+\end{proof}
+
+\section{Formal Verification}
+
+The proof is verified in pure Lean~4 (\texttt{v4.36.0}, zero external dependencies) under namespace \texttt{Algorithms.DijkstraShortestPaths} in \texttt{Theorem.lean}, with main theorems \texttt{dijkstra\_invariant\_preserved}, \texttt{dijkstra\_optimal\_reachable}, \texttt{dijkstra\_unreachable\_none}, and \texttt{dijkstra\_total\_optimality}.
+
+\end{document}

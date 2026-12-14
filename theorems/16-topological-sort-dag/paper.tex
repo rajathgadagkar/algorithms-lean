@@ -1,0 +1,70 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Topological Sorting and Acyclicity Characterization of Directed Acyclic Graphs}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of Kahn's (1962) characterization of finite directed acyclic graphs (DAGs): a finite directed graph admits a topological ordering if and only if it contains no directed cycle. The converse is proved constructively via iterative source-peeling (Kahn's algorithm), resting on a finite Pigeonhole Principle argument establishing that every nonempty vertex subset of a finite DAG contains a vertex of in-degree zero.
+\end{abstract}
+
+\section{Definitions}
+
+Let $n \in \mathbb{N}$ and let $V = \{0, 1, \dots, n - 1\}$ (formalized as $\mathrm{Fin}\, n$).
+
+\begin{definition}[Directed Graph and Cycles]
+A finite directed graph $G = (V, E)$ is specified by an adjacency indicator $E : V \times V \to \{\mathrm{false}, \mathrm{true}\}$. A \emph{non-empty directed walk} $u \leadsto^+ v$ is a sequence of vertices $u = v_0, v_1, \dots, v_k = v$ with $k \ge 1$ and $E(v_i, v_{i+1}) = \mathrm{true}$ for all $0 \le i < k$. The graph $G$ \emph{has a cycle} if there exists $v \in V$ with $v \leadsto^+ v$, and $G$ is a \emph{directed acyclic graph (DAG)} if it has no cycle.
+\end{definition}
+
+\begin{definition}[Topological Ordering]
+A \emph{topological ordering} of $G$ is an injective function $\mathrm{pos} : V \to \{0, \dots, n - 1\}$ such that for every directed edge $(u, v) \in E$, $\mathrm{pos}(u) < \mathrm{pos}(v)$.
+\end{definition}
+
+\section{Main Results}
+
+\begin{lemma}[Source Existence in DAGs]
+Let $G = (V, E)$ be a finite DAG and let $S \subseteq V$ be nonempty. Then there exists a source $v \in S$, i.e., $E(u, v) = \mathrm{false}$ for all $u \in S$.
+\end{lemma}
+
+\begin{proof}
+Suppose for contradiction that every vertex $v \in S$ admits a predecessor $\mathrm{pred}(v) \in S$ with $E(\mathrm{pred}(v), v) = \mathrm{true}$. Fix $v_0 \in S$ and define $v_{k+1} = \mathrm{pred}(v_k)$ for all $k \ge 0$. By induction on $j - i \ge 1$, whenever $i < j$ there is a non-empty directed walk $v_j \leadsto^+ v_i$. Restricting to $\{v_0, \dots, v_n\} \subseteq V$ ($|V| = n$), the Pigeonhole Principle yields indices $0 \le i < j \le n$ with $v_i = v_j$. Thus $v_i = v_j \leadsto^+ v_i$ is a directed cycle, contradicting that $G$ is a DAG.
+\end{proof}
+
+\begin{theorem}[Kahn's Acyclicity Characterization, 1962]
+A finite directed graph $G = (V, E)$ is a DAG if and only if $G$ admits a topological ordering $\mathrm{pos} : V \to \{0, \dots, n - 1\}$. Moreover, any such $\mathrm{pos}$ is a bijection.
+\end{theorem}
+
+\begin{proof}
+($\Leftarrow$) Suppose $\mathrm{pos}$ is a topological ordering of $G$. By induction on the length of a non-empty directed walk $u \leadsto^+ v$, transitivity of $<$ implies $\mathrm{pos}(u) < \mathrm{pos}(v)$. If $v \leadsto^+ v$, then $\mathrm{pos}(v) < \mathrm{pos}(v)$, a contradiction.
+
+($\Rightarrow$) Assume $G$ is a DAG. We prove by induction on $m = |S| \in \{0, \dots, n\}$ that for every subset $S \subseteq V$ of size $m$, there exists $\mathrm{pos} : V \to \{0, \dots, n - 1\}$ such that:
+\begin{enumerate}
+  \item $\mathrm{pos}(v) \ge n - m$ for all $v \in S$;
+  \item $\mathrm{pos}$ is injective on $S$;
+  \item $\mathrm{pos}(u) < \mathrm{pos}(v)$ for all $u, v \in S$ with $E(u, v) = \mathrm{true}$.
+\end{enumerate}
+For $m = 0$, $S = \emptyset$ and all three properties hold vacuously. For $m = m' + 1$, the Source Existence Lemma yields a source $v_0 \in S$. Setting $S' = S \setminus \{v_0\}$ gives $|S'| = m'$. By the induction hypothesis, there exists $\mathrm{pos}'$ satisfying (1)--(3) on $S'$ with values in $[n - m', n)$. Define $\mathrm{pos}(v_0) = n - (m' + 1)$ and $\mathrm{pos}(v) = \mathrm{pos}'(v)$ for $v \neq v_0$.
+\begin{itemize}
+  \item Lower bound: $\mathrm{pos}(v_0) = n - (m' + 1)$ and for $v \in S'$, $\mathrm{pos}'(v) \ge n - m' > n - (m' + 1)$.
+  \item Injectivity: Since $\mathrm{pos}(v_0) < n - m' \le \mathrm{pos}'(v)$ for all $v \in S'$, $v_0$ cannot collide with any $v \in S'$.
+  \item Edge preservation: Let $u, v \in S$ with $E(u, v) = \mathrm{true}$. We cannot have $u = v = v_0$ (acyclicity) nor $v = v_0$ ($v_0$ is a source in $S$). If $u = v_0$ and $v \in S'$, then $\mathrm{pos}(u) = n - (m' + 1) < n - m' \le \mathrm{pos}(v)$. If $u, v \in S'$, the induction hypothesis applies.
+\end{itemize}
+Instantiating $S = V$ ($m = n$) yields a topological ordering of $G$. Finally, any injective map $V \to V$ on a finite set is surjective by the Pigeonhole Principle, hence a bijection.
+\end{proof}
+
+\section{Formal Verification}
+
+The complete proof is formalized in pure Lean~4 (\texttt{v4.36.0}, zero external dependencies) under namespace \texttt{Algorithms.TopologicalSortDAG} in \texttt{Theorem.lean}, with main theorems \texttt{exists\_source\_of\_dag}, \texttt{isDAG\_of\_topoOrder}, \texttt{topoOrder\_of\_isDAG}, \texttt{dag\_iff\_topoOrder}, and \texttt{topoOrder\_bijective}.
+
+\end{document}

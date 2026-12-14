@@ -1,0 +1,68 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Binary Search Trees: Ordering Invariant, Search, Insertion, Deletion, and In-Order Sorting}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a pure Lean~4 formalization of Binary Search Trees (Windley 1960; Booth--Colin 1960), proving full functional correctness and invariant preservation for binary search, insertion, in-order-successor deletion, and in-order traversal sorting.
+\end{abstract}
+
+\section{Definitions}
+A binary search tree $t$ over $\mathbb{N}$ is either $\mathsf{empty}$ or $\mathsf{node}(l, k, r)$. Membership $\mathrm{mem}(x, t)$ holds at $\mathsf{node}(l, k, r)$ iff $x = k$, $\mathrm{mem}(x, l)$, or $\mathrm{mem}(x, r)$.
+
+\begin{definition}[Strict BST Invariant]
+The predicate $\mathrm{IsBST}(t)$ is defined recursively by $\mathrm{IsBST}(\mathsf{empty}) = \top$ and
+\[
+\mathrm{IsBST}(\mathsf{node}(l, k, r)) \iff (\forall y \in l,\, y < k) \land (\forall y \in r,\, k < y) \land \mathrm{IsBST}(l) \land \mathrm{IsBST}(r).
+\]
+\end{definition}
+
+The operations $\mathrm{search}(x, t)$, $\mathrm{insert}(x, t)$, $\mathrm{deleteMin}(t)$, $\mathrm{delete}(x, t)$, and $\mathrm{inorder}(t) = \mathrm{inorder}(l) \mathbin{+\!+} [k] \mathbin{+\!+} \mathrm{inorder}(r)$ follow the standard recursive definitions, with $\mathrm{delete}$ replacing a matched root key by the minimum key extracted from its right subtree via $\mathrm{deleteMin}$.
+
+\section{Main Theorems}
+
+\begin{theorem}[Search Correctness]
+If $\mathrm{IsBST}(t)$, then for every $x \in \mathbb{N}$, $\mathrm{search}(x, t) = \mathsf{true} \iff \mathrm{mem}(x, t)$.
+\end{theorem}
+
+\begin{theorem}[Insertion Correctness]
+For every $t$ and $x, y \in \mathbb{N}$, $\mathrm{mem}(y, \mathrm{insert}(x, t)) \iff (y = x \lor \mathrm{mem}(y, t))$. Moreover, if $\mathrm{IsBST}(t)$ then $\mathrm{IsBST}(\mathrm{insert}(x, t))$.
+\end{theorem}
+
+\begin{lemma}[Minimum Extraction]
+If $\mathrm{IsBST}(t)$ and $\mathrm{deleteMin}(t) = \mathsf{some}(m, t')$, then $\mathrm{IsBST}(t')$, $\mathrm{mem}(m, t)$, $\forall y \in t,\, m \le y$, and $\forall y,\, \mathrm{mem}(y, t') \iff (y \ne m \land \mathrm{mem}(y, t))$.
+\end{lemma}
+
+\begin{theorem}[Deletion Correctness]
+If $\mathrm{IsBST}(t)$, then for all $x, y \in \mathbb{N}$:
+\[
+\mathrm{IsBST}(\mathrm{delete}(x, t)) \quad \text{and} \quad \mathrm{mem}(y, \mathrm{delete}(x, t)) \iff (y \ne x \land \mathrm{mem}(y, t)).
+\]
+\end{theorem}
+
+\begin{proof}
+By structural induction on $t$. When $x < k$ or $k < x$, the inductive hypothesis preserves both membership and the strict subtree bounds. When $x = k$, if $\mathrm{deleteMin}(r) = \mathsf{none}$ then $r = \mathsf{empty}$ and returning $l$ removes $k$ while preserving $\mathrm{IsBST}$. If $\mathrm{deleteMin}(r) = \mathsf{some}(m, r')$, then $k < m$, so every $y \in l$ satisfies $y < k < m$ and every $y \in r'$ satisfies $y \ge m$ and $y \ne m$, hence $m < y$.
+\end{proof}
+
+\begin{theorem}[In-Order Traversal Yields a Strictly Sorted List]
+If $\mathrm{IsBST}(t)$, then $\mathrm{inorder}(t)$ contains the exact same keys as $t$ and is strictly increasing.
+\end{theorem}
+
+\begin{proof}
+By induction on $t$: at $\mathsf{node}(l, k, r)$, $\mathrm{inorder}(l)$ and $\mathrm{inorder}(r)$ are strictly sorted, every key in $\mathrm{inorder}(l)$ is strictly less than $k$, and every key in $\mathrm{inorder}(r)$ is strictly greater than $k$. Concatenating $\mathrm{inorder}(l)$ with $k :: \mathrm{inorder}(r)$ therefore preserves strict monotonicity.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (`v4.36.0`) with zero external dependencies and zero `sorry`s in \texttt{Algorithms.BinarySearchTree}.
+
+\end{document}

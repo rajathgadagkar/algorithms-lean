@@ -1,0 +1,70 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Bellman--Ford Algorithm: Shortest Paths and Negative-Cycle Detection}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the Bellman--Ford algorithm (Ford 1956, Bellman 1958) for directed graphs with integer edge weights. We prove exactness of the $k$-round dynamic programming table over walks of at most $k$ edges, global shortest-walk optimality and round-$n$ stability whenever no negative-weight cycle is reachable from the source, and soundness of negative-cycle detection on the $n$-th relaxation round.
+\end{abstract}
+
+\section{Definitions}
+
+Let $G = (V, w)$ be a directed graph on $V = \{0, \dots, n - 1\}$ with partial integer edge weights $w : V \times V \to \mathbb{Z} \cup \{\infty\}$, and fix a source $s \in V$. A directed walk $p : u \leadsto v$ of edge-length $k \in \mathbb{N}$ and total weight $d \in \mathbb{Z}$ is a sequence $u = v_0 \to v_1 \to \dots \to v_k = v$ with $\sum_{i=0}^{k-1} w(v_i, v_{i+1}) = d$.
+
+The $k$-round Bellman--Ford distance table $\mathrm{bf}_k : V \to \mathbb{Z} \cup \{\infty\}$ is defined recursively by
+\[
+  \mathrm{bf}_0(v) = \begin{cases} 0 & v = s, \\ \infty & v \neq s, \end{cases}
+  \qquad
+  \mathrm{bf}_{k+1}(v) = \min\!\left(\mathrm{bf}_k(v),\; \min_{u \in V : w(u,v) < \infty} \big(\mathrm{bf}_k(u) + w(u, v)\big)\right).
+\]
+
+\section{Main Theorems}
+
+\begin{theorem}[Round-$k$ Exactness]
+For every $k \in \mathbb{N}$ and $v \in V$:
+\begin{enumerate}
+  \item $\mathrm{bf}_k(v) = d < \infty$ if and only if there exists a walk $s \leadsto v$ of length $\le k$ and weight $d$, and every walk $s \leadsto v$ of length $\le k$ has weight $\ge d$.
+  \item $\mathrm{bf}_k(v) = \infty$ if and only if no walk of length $\le k$ reaches $v$ from $s$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By induction on $k$. For $k = 0$, only the empty walk $s \leadsto s$ of weight $0$ exists. For $k + 1$, soundness follows because any finite minimum in $\mathrm{bf}_{k+1}(v)$ either equals $\mathrm{bf}_k(v)$ (realized by a walk of length $\le k$) or equals $\mathrm{bf}_k(u) + w(u, v)$ (extending a walk of length $\le k$ to length $\le k + 1$). Conversely, any walk of length $m \le k + 1$ either has length $0$ (already bounded in round $k$) or decomposes as a prefix $s \leadsto u$ of length $m - 1 \le k$ followed by edge $(u, v)$, whose weight is bounded below by $\mathrm{bf}_k(u) + w(u, v) \ge \mathrm{bf}_{k+1}(v)$.
+\end{proof}
+
+\begin{lemma}[Cycle Decomposition and Walk Shortening]
+Every walk $u \leadsto v$ of length $k \ge n$ decomposes into a prefix $u \leadsto x$ ($k_1$ edges, weight $d_1$), a non-empty cycle $x \leadsto x$ ($k_2 > 0$ edges, weight $d_2$), and a suffix $x \leadsto v$ ($k_3$ edges, weight $d_3$) with $k_1 + k_2 + k_3 = k$ and $d_1 + d_2 + d_3 = d$. Consequently, if $n > 0$ and no negative-weight cycle is reachable from $s$, every walk $s \leadsto v$ of weight $d$ can be replaced by a walk of length $\le n - 1$ and weight $\le d$.
+\end{lemma}
+
+\begin{proof}
+A walk of length $k \ge n$ visits $k + 1 \ge n + 1$ vertices in $V$ ($|V| = n$). By the Pigeonhole Principle, two indices $0 \le i < j \le n$ coincide at some vertex $x$, giving the decomposition with $k_2 = j - i > 0$. When no reachable cycle has negative weight, $d_2 \ge 0$, so excising the cycle yields a walk of length $k_1 + k_3 < k$ and weight $d_1 + d_3 \le d$. Strong induction on $k$ reduces the length to at most $n - 1$.
+\end{proof}
+
+\begin{theorem}[Optimality, Stability, and Negative-Cycle Detection]
+Assume $n > 0$.
+\begin{enumerate}
+  \item If no negative-weight cycle is reachable from $s$, then $\mathrm{bf}_{n-1}(v)$ equals the exact minimum weight over \emph{all} walks $s \leadsto v$ of any length (and $\infty$ iff $v$ is unreachable), and $\mathrm{bf}_n(v) = \mathrm{bf}_{n-1}(v)$ for every $v \in V$.
+  \item Conversely, if $\mathrm{bf}_n(v) < \mathrm{bf}_{n-1}(v)$ for some $v \in V$, then there exists a negative-weight cycle reachable from $s$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows immediately by combining Round-$(n-1)$ Exactness with Walk Shortening: every walk of arbitrary length (including length $n$) has weight bounded below by a walk of length $\le n - 1$, yielding both global optimality of $\mathrm{bf}_{n-1}$ and $\mathrm{bf}_{n-1}(v) \le \mathrm{bf}_n(v) \le \mathrm{bf}_{n-1}(v)$. Part~(2) is the contrapositive of the stability statement in Part~(1).
+\end{proof}
+
+\section{Formal Verification}
+
+All results are formalized in pure Lean~4 (\texttt{v4.36.0}, zero external dependencies) under namespace \texttt{Algorithms.BellmanFord} in \texttt{Theorem.lean}, with main theorems \texttt{bfDist\_exact\_at\_most\_k}, \texttt{walk\_decompose\_cycle}, \texttt{bellman\_ford\_no\_neg\_cycle}, and \texttt{bellman\_ford\_neg\_cycle\_detection}.
+
+\end{document}

@@ -1,0 +1,72 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Kadane's Maximum Subarray Algorithm: Linear-Time Optimality}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the correctness and optimality of Kadane's linear-time maximum contiguous subarray algorithm (Bentley 1984). Using an explicit prefix loop invariant characterizing both the maximum suffix sum and the maximum contiguous subarray sum, we prove that Kadane's single-pass scan both is attained by an actual contiguous subarray and upper-bounds the sum of every contiguous subarray.
+\end{abstract}
+
+\section{Introduction}
+Given a finite list of integers $xs = [x_1, \dots, x_n] \in \mathbb{Z}^*$, the maximum subarray problem asks for the maximum sum over all contiguous subarrays of $xs$ (including the empty subarray of sum $0$). Popularized by Bentley (1984), Jay Kadane's algorithm solves this problem in a single $O(n)$ pass with $O(1)$ auxiliary state by maintaining the pair $(\mathrm{cur}, \mathrm{best})$, representing the maximum suffix sum ending at the current element and the maximum subarray sum encountered so far.
+
+\section{Definitions}
+\begin{definition}[Suffixes and Contiguous Subarrays]
+For $xs \in \mathbb{Z}^*$, let $\mathrm{sumList}(xs)$ denote the sum of its elements.
+\begin{itemize}
+    \item $suf$ is a \emph{suffix} of $xs$, written $\mathrm{IsSuffix}(suf, xs)$, if $\exists pre,\; xs = pre \mathbin{+\!+} suf$.
+    \item $sub$ is a \emph{contiguous subarray} of $xs$, written $\mathrm{IsSubarray}(sub, xs)$, if $\exists pre, suf,\; xs = pre \mathbin{+\!+} sub \mathbin{+\!+} suf$.
+\end{itemize}
+\end{definition}
+
+\begin{definition}[Kadane's Algorithm]
+Define the single-step transition on $\mathbb{Z} \times \mathbb{Z}$ by
+\[
+\mathrm{kadaneStep}((\mathrm{cur}, \mathrm{best}), x) = \bigl(\mathrm{cur}',\; \max(\mathrm{best}, \mathrm{cur}')\bigr), \qquad \mathrm{cur}' = \max(0, \mathrm{cur} + x).
+\]
+Let $\mathrm{kadaneAux}(s, []) = s$ and $\mathrm{kadaneAux}(s, x :: xs) = \mathrm{kadaneAux}(\mathrm{kadaneStep}(s, x), xs)$. Define $\mathrm{kadane}(xs) = (\mathrm{kadaneAux}((0, 0), xs))_2$.
+\end{definition}
+
+\section{Loop Invariant and Optimality}
+\begin{lemma}[Prefix Loop Invariant]
+Say that $(c, b) \in \mathbb{Z} \times \mathbb{Z}$ satisfies $\mathrm{KadaneInv}(P, (c, b))$ for a prefix $P \in \mathbb{Z}^*$ if:
+\begin{enumerate}
+    \item $\exists suf,\; \mathrm{IsSuffix}(suf, P) \land \mathrm{sumList}(suf) = c$, and $\forall suf,\; \mathrm{IsSuffix}(suf, P) \implies \mathrm{sumList}(suf) \le c$;
+    \item $\exists sub,\; \mathrm{IsSubarray}(sub, P) \land \mathrm{sumList}(sub) = b$, and $\forall sub,\; \mathrm{IsSubarray}(sub, P) \implies \mathrm{sumList}(sub) \le b$.
+\end{enumerate}
+Then $\mathrm{KadaneInv}([], (0, 0))$ holds, and whenever $\mathrm{KadaneInv}(P, s)$ holds, $\mathrm{KadaneInv}(P \mathbin{+\!+} [x], \mathrm{kadaneStep}(s, x))$ holds for all $x \in \mathbb{Z}$.
+\end{lemma}
+\begin{proof}
+For $P = []$, the only suffix and subarray is $[]$ with sum $0$. For the inductive step on $P \mathbin{+\!+} [x]$:
+\begin{itemize}
+    \item Every suffix of $P \mathbin{+\!+} [x]$ is either $[]$ (sum $0$) or $suf' \mathbin{+\!+} [x]$ for a suffix $suf'$ of $P$ (sum $\mathrm{sumList}(suf') + x \le c + x$). Thus $c' = \max(0, c + x)$ is both an upper bound on all suffixes of $P \mathbin{+\!+} [x]$ and attained either by $[]$ (when $c + x < 0$) or by extending the optimal suffix of $P$ by $[x]$ (when $c + x \ge 0$).
+    \item Every contiguous subarray of $P \mathbin{+\!+} [x]$ is either a contiguous subarray of $P$ (sum $\le b$) or a suffix of $P \mathbin{+\!+} [x]$ (sum $\le c'$). Thus $b' = \max(b, c')$ is both an upper bound on all subarrays of $P \mathbin{+\!+} [x]$ and attained either by the witnessing subarray of $P$ or the witnessing suffix of $P \mathbin{+\!+} [x]$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Optimality of Kadane's Algorithm]
+For every $xs \in \mathbb{Z}^*$:
+\[
+\bigl(\exists sub,\; \mathrm{IsSubarray}(sub, xs) \land \mathrm{sumList}(sub) = \mathrm{kadane}(xs)\bigr)
+\;\land\;
+\bigl(\forall sub,\; \mathrm{IsSubarray}(sub, xs) \implies \mathrm{sumList}(sub) \le \mathrm{kadane}(xs)\bigr).
+\]
+\end{theorem}
+\begin{proof}
+By structural induction on the remaining list $R$, $\mathrm{KadaneInv}(P, s)$ implies $\mathrm{KadaneInv}(P \mathbin{+\!+} R, \mathrm{kadaneAux}(s, R))$ via Lemma~1. Instantiating with $P = []$, $s = (0, 0)$, and $R = xs$ yields $\mathrm{KadaneInv}(xs, \mathrm{kadaneAux}((0,0), xs))$, whose second component is $\mathrm{kadane}(xs)$.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.KadaneMaximumSubarray}, with zero external dependencies and only standard Lean core axioms.
+
+\end{document}

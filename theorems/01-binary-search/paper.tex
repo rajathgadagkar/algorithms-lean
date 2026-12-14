@@ -1,0 +1,83 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Binary Search: Correctness and $O(\log n)$ Query Complexity\\
+\large Formalized in Pure Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked proof of the soundness, completeness, and logarithmic query complexity of binary search on monotone functions $f : \mathbb{N} \to \mathbb{N}$ over half-open intervals $[\ell, r)$. All definitions and proofs are verified in pure Lean~4 (`v4.36.0`) with zero external dependencies.
+\end{abstract}
+
+\section{Historical Context}
+Binary search was first described by John Mauchly in his 1946 Moore School Lectures. As Donald Knuth famously observed in \emph{The Art of Computer Programming}, Vol.~3 (1973), sixteen years elapsed between the first published description (1946) and the first completely bug-free implementation (1962), and overflow errors in midpoint computation persisted in standard libraries for decades thereafter. Here we formalize the overflow-safe formulation using $m = \ell + \lfloor (r - \ell)/2 \rfloor$ and prove both functional correctness and exact worst-case query bounds.
+
+\section{Definitions}
+\begin{definition}[Monotonicity on an Interval]
+A function $f : \mathbb{N} \to \mathbb{N}$ is \emph{monotone on $[\ell, r)$} if for all $i, j \in \mathbb{N}$ with $\ell \le i \le j < r$, we have $f(i) \le f(j)$.
+\end{definition}
+
+\begin{definition}[Binary Search with Probe Counter]
+Given $f : \mathbb{N} \to \mathbb{N}$, a target $t \in \mathbb{N}$, and bounds $\ell, r \in \mathbb{N}$, define $\mathrm{BS}(f, t, \ell, r) \in (\mathrm{Option}\;\mathbb{N}) \times \mathbb{N}$ by well-founded recursion on $r - \ell$:
+\[
+\mathrm{BS}(f, t, \ell, r) =
+\begin{cases}
+(\mathrm{none}, 0) & \text{if } \ell \ge r,\\
+(\mathrm{some}\;m, 1) & \text{if } \ell < r \text{ and } f(m) = t,\\
+(\mathrm{res}_1, \mathrm{res}_2 + 1) & \text{if } \ell < r \text{ and } f(m) < t, \text{ where } \mathrm{res} = \mathrm{BS}(f, t, m+1, r),\\
+(\mathrm{res}_1, \mathrm{res}_2 + 1) & \text{if } \ell < r \text{ and } f(m) > t, \text{ where } \mathrm{res} = \mathrm{BS}(f, t, \ell, m),
+\end{cases}
+\]
+where $m = \ell + \lfloor (r - \ell)/2 \rfloor$.
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Soundness]
+If $\mathrm{BS}(f, t, \ell, r)_1 = \mathrm{some}\;k$, then $\ell \le k < r$ and $f(k) = t$.
+\end{theorem}
+\begin{proof}
+By strong induction on $n = r - \ell$. If $\ell \ge r$, the algorithm returns $\mathrm{none}$, contradicting the hypothesis. If $\ell < r$ and $f(m) = t$, then $k = m = \ell + \lfloor n/2 \rfloor$ satisfies $\ell \le k < r$ and $f(k) = t$. Otherwise, the result comes from a recursive call on either $[m+1, r)$ or $[\ell, m)$, both of which are strictly shorter subintervals of $[\ell, r)$, and the induction hypothesis yields the claim.
+\end{proof}
+
+\begin{theorem}[Completeness]
+If $f$ is monotone on $[\ell, r)$ and there exists $i \in [\ell, r)$ such that $f(i) = t$, then there exists $k$ such that $\mathrm{BS}(f, t, \ell, r)_1 = \mathrm{some}\;k$, $\ell \le k < r$, and $f(k) = t$.
+\end{theorem}
+\begin{proof}
+By strong induction on $n = r - \ell$. Existence of $i \in [\ell, r)$ implies $\ell < r$, so $m = \ell + \lfloor n/2 \rfloor$ satisfies $\ell \le m < r$.
+\begin{itemize}
+\item If $f(m) = t$, the algorithm returns $\mathrm{some}\;m$.
+\item If $f(m) < t$, then $i \le m$ is impossible because monotonicity would give $t = f(i) \le f(m) < t$. Hence $m + 1 \le i < r$. Since $f$ remains monotone on $[m+1, r)$ and $r - (m+1) < n$, the induction hypothesis applies.
+\item If $f(m) > t$, then $m \le i$ is impossible by monotonicity, so $\ell \le i < m$. Since $f$ remains monotone on $[\ell, m)$ and $m - \ell < n$, the induction hypothesis applies.
+\end{itemize}
+\end{proof}
+
+\begin{corollary}[Characterization of Failure]
+If $f$ is monotone on $[\ell, r)$, then $\mathrm{BS}(f, t, \ell, r)_1 = \mathrm{none}$ if and only if $f(i) \ne t$ for all $i \in [\ell, r)$.
+\end{corollary}
+
+\begin{theorem}[Logarithmic Query Complexity]
+Let $\lfloor \log_2 n \rfloor$ be defined recursively by $\lfloor \log_2 n \rfloor = 0$ for $n \le 1$ and $\lfloor \log_2 n \rfloor = \lfloor \log_2 \lfloor n/2 \rfloor \rfloor + 1$ for $n \ge 2$. For every $\ell < r$, the probe count $s = \mathrm{BS}(f, t, \ell, r)_2$ satisfies
+\[
+2^s \le 2(r - \ell) \qquad \text{and} \qquad s \le \lfloor \log_2(r - \ell) \rfloor + 1.
+\]
+\end{theorem}
+\begin{proof}
+By strong induction on $n = r - \ell \ge 1$. If $f(m) = t$, then $s = 1$, and $2^1 \le 2n$ and $1 \le \lfloor \log_2 n \rfloor + 1$ hold immediately. Otherwise, the algorithm recurses on a subinterval of width $n' \in \{m - \ell,\; r - (m+1)\}$. In both cases, $n' \le \lfloor n/2 \rfloor$ (since $n - \lfloor n/2 \rfloor - 1 \le \lfloor n/2 \rfloor$ for all $n \ge 1$).
+If $n' = 0$, the recursive call performs $0$ probes, so $s = 1$ and both bounds hold. If $n' \ge 1$, then $n \ge 2$ and the induction hypothesis gives $2^{s'} \le 2n' \le 2\lfloor n/2 \rfloor \le n$, whence $2^{s'+1} = 2 \cdot 2^{s'} \le 2n$. By monotonicity of $\lfloor \log_2(\cdot) \rfloor$, $s' \le \lfloor \log_2 n' \rfloor + 1 \le \lfloor \log_2 \lfloor n/2 \rfloor \rfloor + 1 = \lfloor \log_2 n \rfloor$, so $s = s' + 1 \le \lfloor \log_2 n \rfloor + 1$.
+\end{proof}
+
+\section{Lean 4 Verification}
+All results are formalized in \texttt{Theorem.lean} under namespace \texttt{Algorithms.BinarySearch} using Lean~4 (`v4.36.0`) with zero external imports, zero \texttt{sorry}, and only standard kernel axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

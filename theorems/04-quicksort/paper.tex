@@ -1,0 +1,92 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Quicksort: Partition Invariant and Total Correctness\\
+\large Formalized in Pure Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize Hoare's Quicksort on lists of natural numbers in pure Lean~4 (`v4.36.0`). We prove the complete partition invariants (ordering, multiplicity conservation, and length conservation), well-founded termination on list length, sortedness of the output, and permutation of the input, with zero external dependencies.
+\end{abstract}
+
+\section{Historical Context}
+Quicksort was introduced by C.~A.~R.~Hoare in 1961. Its divide-and-conquer strategy partitions the input around a pivot $p$ into elements $\le p$ and elements $> p$, then recursively sorts the two sublists. Because the recursive calls operate on data-dependent sublists rather than structural tails, establishing termination requires proving a length invariant for the partition step.
+
+\section{Definitions}
+\begin{definition}[Partition]
+For a pivot $p \in \mathbb{N}$ and list $xs \in \mathrm{List}\;\mathbb{N}$, define $\mathrm{partition}(p, xs) = (L, R)$ recursively by $\mathrm{partition}(p, []) = ([], [])$ and
+\[
+\mathrm{partition}(p, x :: xs) =
+\begin{cases}
+(x :: L, R) & \text{if } x \le p,\\
+(L, x :: R) & \text{if } x > p,
+\end{cases}
+\qquad \text{where } (L, R) = \mathrm{partition}(p, xs).
+\]
+\end{definition}
+
+\begin{definition}[Quicksort]
+Define $\mathrm{quicksort} : \mathrm{List}\;\mathbb{N} \to \mathrm{List}\;\mathbb{N}$ by well-founded recursion on list length:
+\[
+\mathrm{quicksort}([]) = [], \qquad
+\mathrm{quicksort}(p :: xs) = \mathrm{quicksort}(L) \mathbin{+\!+} [p] \mathbin{+\!+} \mathrm{quicksort}(R),
+\]
+where $(L, R) = \mathrm{partition}(p, xs)$.
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Partition Invariants]
+For all $p, a \in \mathbb{N}$ and $xs \in \mathrm{List}\;\mathbb{N}$, let $(L, R) = \mathrm{partition}(p, xs)$. Then:
+\begin{enumerate}
+\item $|L| + |R| = |xs|$,
+\item $\forall x \in L,\; x \le p$,
+\item $\forall x \in R,\; p < x$, and
+\item $\mathrm{count}(a, L) + \mathrm{count}(a, R) = \mathrm{count}(a, xs)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Each invariant is proved by straightforward structural induction on $xs$. In particular, $|L| \le |xs| < |p :: xs|$ and $|R| \le |xs| < |p :: xs|$, which justifies the well-founded termination of $\mathrm{quicksort}$.
+\end{proof}
+
+\begin{lemma}[Sorted Concatenation]
+If $\mathrm{Sorted}(xs)$, $\mathrm{Sorted}(ys)$, and $a \le b$ for all $a \in xs$ and $b \in ys$, then $\mathrm{Sorted}(xs \mathbin{+\!+} ys)$.
+\end{lemma}
+\begin{proof}
+By structural induction on $xs$: if $xs = []$ the result is $\mathrm{Sorted}(ys)$; if $xs = x :: xs'$, then $x$ is bounded above by all elements of $xs'$ (since $\mathrm{Sorted}(x :: xs')$) and by all elements of $ys$ (by assumption), and the inductive hypothesis gives $\mathrm{Sorted}(xs' \mathbin{+\!+} ys)$.
+\end{proof}
+
+\begin{theorem}[Total Correctness of Quicksort]
+For every list $xs \in \mathrm{List}\;\mathbb{N}$:
+\begin{enumerate}
+\item $\mathrm{Perm}(xs, \mathrm{quicksort}(xs))$ (every element $a \in \mathbb{N}$ has the same multiplicity),
+\item $|\mathrm{quicksort}(xs)| = |xs|$, and
+\item $\mathrm{Sorted}(\mathrm{quicksort}(xs))$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+All three claims proceed by strong induction on $n = |xs|$. The empty case is immediate. For $xs = p :: xs'$, let $(L, R) = \mathrm{partition}(p, xs')$. By Theorem~1(1), $|L| < n$ and $|R| < n$.
+\begin{itemize}
+\item \emph{Permutation}: Using additivity of $\mathrm{count}$ over concatenation, the inductive hypotheses, and Theorem~1(4),
+\[
+\mathrm{count}(a, \mathrm{quicksort}(p :: xs')) = \mathrm{count}(a, L) + \mathbf{1}_{p = a} + \mathrm{count}(a, R) = \mathrm{count}(a, p :: xs').
+\]
+Because $a \in ys \iff \mathrm{count}(a, ys) > 0$, it follows that $a \in \mathrm{quicksort}(ys) \iff a \in ys$.
+\item \emph{Length}: Follows immediately from the inductive hypotheses and $|L| + |R| = |xs'|$.
+\item \emph{Sortedness}: By the inductive hypotheses, $\mathrm{Sorted}(\mathrm{quicksort}(L))$ and $\mathrm{Sorted}(\mathrm{quicksort}(R))$. Since membership is preserved by $\mathrm{quicksort}$, Theorem~1(2)--(3) imply that every $a \in \mathrm{quicksort}(L)$ satisfies $a \le p$ and every $b \in \mathrm{quicksort}(R)$ satisfies $p < b$. Applying Lemma~2 twice establishes $\mathrm{Sorted}(\mathrm{quicksort}(L) \mathbin{+\!+} ([p] \mathbin{+\!+} \mathrm{quicksort}(R)))$.
+\end{itemize}
+\end{proof}
+
+\section{Lean 4 Verification}
+All results are formalized in \texttt{Theorem.lean} under namespace \texttt{Algorithms.Quicksort} in pure Lean~4 (`v4.36.0`) with zero external imports and zero \texttt{sorry}.
+
+\end{document}
