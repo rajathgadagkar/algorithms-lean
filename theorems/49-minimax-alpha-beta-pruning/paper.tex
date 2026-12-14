@@ -1,0 +1,60 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Minimax Game Trees and Alpha-Beta Pruning Equivalence}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 the Knuth--Moore (1975) specification theorem for fail-soft Alpha-Beta pruning on finite two-player zero-sum game trees with alternating MAX and MIN nodes. For any search window $\alpha < \beta$, Alpha-Beta pruning satisfies the fail-low, exact, and fail-high bounds relative to exact minimax, and returns the exact minimax value whenever $(\alpha, \beta)$ strictly encloses all leaf payoffs.
+\end{abstract}
+
+\section{Definitions}
+Let \texttt{GameTree} be the inductive type of finite game trees whose leaves carry integer payoffs $v \in \mathbb{Z}$ and whose internal nodes have a non-empty list of child subtrees.
+
+\begin{definition}[Minimax and Fail-Soft Alpha-Beta]
+\begin{itemize}
+  \item $\mathrm{minimaxEval}(\mathrm{isMax}, t)$ returns $v$ on a leaf $v$, and maximizes (for $\mathrm{isMax} = \mathsf{true}$) or minimizes (for $\mathrm{isMax} = \mathsf{false}$) the recursive values of its children with flipped player. We set $\mathrm{minimax}(t) = \mathrm{minimaxEval}(\mathsf{true}, t)$.
+  \item $\mathrm{alphaBetaEval}(\mathrm{isMax}, \alpha, \beta, t)$ evaluates children left-to-right, tightening $\alpha \gets \max(\alpha, v)$ at MAX nodes and pruning remaining siblings when $\beta \le v$, and tightening $\beta \gets \min(\beta, v)$ at MIN nodes and pruning remaining siblings when $v \le \alpha$. We set $\mathrm{alphaBeta}(\alpha, \beta, t) = \mathrm{alphaBetaEval}(\mathsf{true}, \alpha, \beta, t)$.
+  \item $\mathrm{minLeaf}(t)$ and $\mathrm{maxLeaf}(t)$ denote the minimum and maximum leaf payoffs of $t$.
+\end{itemize}
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Knuth--Moore Alpha-Beta Specification, 1975]
+For every game tree $t$ and every window $\alpha < \beta$:
+\begin{enumerate}
+  \item \emph{(Fail-low)} $\mathrm{minimax}(t) \le \alpha \implies \mathrm{alphaBeta}(\alpha, \beta, t) \le \alpha$,
+  \item \emph{(Exact)} $\alpha < \mathrm{minimax}(t) < \beta \implies \mathrm{alphaBeta}(\alpha, \beta, t) = \mathrm{minimax}(t)$,
+  \item \emph{(Fail-high)} $\beta \le \mathrm{minimax}(t) \implies \beta \le \mathrm{alphaBeta}(\alpha, \beta, t)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We prove the three-clause specification $\mathrm{ABSpec}(\alpha, \beta, m, r)$ by mutual structural induction on trees and sibling lists for both MAX and MIN nodes. At a leaf, $r = m = v$, so all three clauses hold trivially. At a MAX node with initial window $(\alpha_0, \beta)$, each child evaluation with tightened window $(\max(\alpha_0, v), \beta)$ preserves $\mathrm{ABSpec}(\alpha_0, \beta, \cdot, \cdot)$ for the running maximum. Whenever a beta cutoff $\beta \le v'$ occurs, $\mathrm{ABSpec}(\alpha_0, \beta, m', v')$ implies $\beta \le m'$; since unvisited MAX siblings can only increase the true maximum, $\beta \le m_{\mathrm{final}}$, so returning $v'$ immediately satisfies $\mathrm{ABSpec}(\alpha_0, \beta, m_{\mathrm{final}}, v')$. MIN nodes follow dually.
+\end{proof}
+
+\begin{theorem}[Full Root Equivalence]
+For every game tree $t$ and integers $\alpha, \beta$ with $\alpha < \mathrm{minLeaf}(t)$ and $\mathrm{maxLeaf}(t) < \beta$,
+\[
+\mathrm{alphaBeta}(\alpha, \beta, t) = \mathrm{minimax}(t).
+\]
+\end{theorem}
+
+\begin{proof}
+By structural induction on $t$, $\mathrm{minLeaf}(t) \le \mathrm{minimax}(t) \le \mathrm{maxLeaf}(t)$. Thus $\alpha < \mathrm{minimax}(t) < \beta$, and the exact clause of the Knuth--Moore Specification Theorem gives $\mathrm{alphaBeta}(\alpha, \beta, t) = \mathrm{minimax}(t)$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.MinimaxAlphaBeta}.
+
+\end{document}

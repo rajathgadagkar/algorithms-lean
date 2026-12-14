@@ -1,0 +1,71 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Boyer--Moore Majority Vote Algorithm: Linear-Time $O(1)$-Space Correctness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the Boyer--Moore majority vote algorithm (Boyer and Moore, 1981). Using a strengthened pairing-and-cancellation loop invariant, we prove that the first $O(n)$-time, $O(1)$-space pass necessarily identifies any strict majority element, and that the two-pass algorithm is both sound and complete over any type with decidable equality.
+\end{abstract}
+
+\section{Introduction}
+Given a finite sequence $xs \in \alpha^*$ over a type $\alpha$ with decidable equality, an element $m \in \alpha$ is a \emph{strict majority} if $2 \cdot \mathrm{count}(m, xs) > |xs|$. Boyer and Moore (1981) discovered a streaming algorithm that finds the unique majority candidate in a single $O(n)$-time pass using only $O(1)$ auxiliary memory—one candidate variable and one natural-number counter—followed by a verification pass.
+
+\section{Definitions}
+\begin{definition}[Boyer--Moore Pass and Two-Pass Algorithm]
+Define the single-step transition on $\mathrm{Option}\,\alpha \times \mathbb{N}$ by
+\[
+\mathrm{boyerMooreStep}((\mathrm{cand}, c), a) =
+\begin{cases}
+(\mathrm{some}\ a, 1) & \text{if } c = 0, \\
+(\mathrm{some}\ a, c + 1) & \text{if } c > 0 \text{ and } \mathrm{cand} = \mathrm{some}\ a, \\
+(\mathrm{cand}, c - 1) & \text{otherwise.}
+\end{cases}
+\]
+Let $\mathrm{boyerMoorePass}(xs)$ be the result of folding $\mathrm{boyerMooreStep}$ over $xs$ starting from $(\mathrm{none}, 0)$. Define $\mathrm{boyerMooreCandidate}(xs) = \mathrm{none}$ if $c = 0$ and $\mathrm{cand}$ otherwise, where $(\mathrm{cand}, c) = \mathrm{boyerMoorePass}(xs)$. Finally, define $\mathrm{boyerMooreMajority}(xs)$ to return $\mathrm{some}\ m$ if $\mathrm{boyerMooreCandidate}(xs) = \mathrm{some}\ m$ and $2 \cdot \mathrm{count}(m, xs) > |xs|$, and $\mathrm{none}$ otherwise.
+\end{definition}
+
+\section{Pairing Invariant and Correctness}
+\begin{lemma}[Strengthened Pairing/Cancellation Invariant]
+Say that $(\mathrm{cand}, c)$ satisfies $\mathrm{BoyerMooreInv}(P, (\mathrm{cand}, c))$ for a prefix $P \in \alpha^*$ if:
+\begin{enumerate}
+    \item $c \le |P|$;
+    \item $\forall x,\; \mathrm{cand} = \mathrm{some}\ x \implies 2 \cdot \mathrm{count}(x, P) \le |P| + c$;
+    \item $\forall x,\; \mathrm{cand} \neq \mathrm{some}\ x \implies 2 \cdot \mathrm{count}(x, P) + c \le |P|$.
+\end{enumerate}
+Then $\mathrm{BoyerMooreInv}([], (\mathrm{none}, 0))$ holds, and $\mathrm{BoyerMooreInv}(P, s)$ implies $\mathrm{BoyerMooreInv}(P \mathbin{+\!+} [a], \mathrm{boyerMooreStep}(s, a))$ for all $a \in \alpha$.
+\end{lemma}
+\begin{proof}
+For $P = []$, $c = 0 = |P|$ and $\mathrm{count}(x, []) = 0$. For the inductive step on $P \mathbin{+\!+} [a]$, we analyze the three branches of $\mathrm{boyerMooreStep}((\mathrm{cand}, c), a)$:
+\begin{itemize}
+    \item If $c = 0$, the new state is $(\mathrm{some}\ a, 1)$. Before the step, $2 \cdot \mathrm{count}(x, P) \le |P|$ for all $x$. Thus $2 \cdot (\mathrm{count}(a, P) + 1) \le (|P| + 1) + 1$, and for $x \neq a$, $2 \cdot \mathrm{count}(x, P) + 1 \le |P| + 1$.
+    \item If $c > 0$ and $\mathrm{cand} = \mathrm{some}\ a$, the new state is $(\mathrm{some}\ a, c + 1)$. For $x = a$, $2 \cdot (\mathrm{count}(a, P) + 1) \le (|P| + 1) + (c + 1)$; for $x \neq a$, $2 \cdot \mathrm{count}(x, P) + (c + 1) \le |P| + 1$.
+    \item If $c > 0$ and $\mathrm{cand} \neq \mathrm{some}\ a$, the new state is $(\mathrm{cand}, c - 1)$. For $x = a$, the prior bound $2 \cdot \mathrm{count}(a, P) + c \le |P|$ yields $2 \cdot (\mathrm{count}(a, P) + 1) + (c - 1) \le |P| + 1$. For $x \neq a$ with $\mathrm{cand} = \mathrm{some}\ x$, $2 \cdot \mathrm{count}(x, P) \le |P| + c = (|P| + 1) + (c - 1)$. For $x \neq a$ with $\mathrm{cand} \neq \mathrm{some}\ x$, $2 \cdot \mathrm{count}(x, P) + (c - 1) \le |P| + 1$. \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{theorem}[Boyer--Moore Majority Vote Correctness]
+For every $xs \in \alpha^*$ with $(\mathrm{cand}, c) = \mathrm{boyerMoorePass}(xs)$:
+\begin{enumerate}
+    \item $c \le |xs|$ and $\forall x,\; 2 \cdot \mathrm{count}(x, xs) \le |xs| + (\text{if }\mathrm{cand} = \mathrm{some}\ x\text{ then }c\text{ else }0)$.
+    \item If $2 \cdot \mathrm{count}(m, xs) > |xs|$, then $\mathrm{boyerMooreCandidate}(xs) = \mathrm{some}\ m$.
+    \item $\mathrm{boyerMooreMajority}(xs) = \mathrm{some}\ m \iff 2 \cdot \mathrm{count}(m, xs) > |xs|$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+By structural induction on $xs$, Lemma~1 yields $\mathrm{BoyerMooreInv}(xs, (\mathrm{cand}, c))$, directly implying (1). If $2 \cdot \mathrm{count}(m, xs) > |xs|$, clause (3) of the invariant rules out $\mathrm{cand} \neq \mathrm{some}\ m$, and clause (2) gives $c > 0$, establishing (2). Combining (2) with the explicit second-pass verification establishes (3).
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.BoyerMooreMajorityVote}, with zero external dependencies and only standard core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

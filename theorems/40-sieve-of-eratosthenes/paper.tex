@@ -1,0 +1,47 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{The Sieve of Eratosthenes and Trial-Division Primality:\\A Machine-Checked Formalization in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize the Sieve of Eratosthenes (c.\ 240 BCE) and trial-division primality testing in pure Lean 4 with zero external dependencies. We prove the square-root prime divisor lemma, exact soundness and completeness of trial division, and full correctness of the executable sieve: for every $n \in \mathbb{N}$, $\mathrm{sieve}(n)$ outputs the strictly increasing, duplicate-free list of all primes $p \le n$.
+\end{abstract}
+
+\section{Historical Background}
+Attributed to Eratosthenes of Cyrene around 240 BCE, the Sieve of Eratosthenes systematically enumerates all prime numbers up to a bound $n$ by repeatedly taking the smallest remaining unmarked integer $p \ge 2$ and eliminating all of its proper multiples.
+
+\section{Definitions}
+\begin{definition}[Primality]
+An integer $n \in \mathbb{N}$ is \emph{prime} ($\mathrm{IsPrime}(n)$) if $n \ge 2$ and every divisor $d \mid n$ satisfies $d = 1$ or $d = n$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{lemma}[Square-Root Prime Divisor]
+If $n \ge 2$ is composite, then there exists a prime $p$ such that $p \mid n$ and $p^2 \le n$.
+\end{lemma}
+
+\begin{theorem}[Correctness of the Sieve of Eratosthenes]
+For all $n, k \in \mathbb{N}$,
+\[
+  k \in \mathrm{sieve}(n) \iff k \le n \land \mathrm{IsPrime}(k).
+\]
+Moreover, $\mathrm{sieve}(n)$ is strictly sorted and duplicate-free.
+\end{theorem}
+\begin{proof}
+By induction on the remaining candidate list, maintaining the invariant that every element in the list is strictly greater than all previously emitted primes and is divisible by none of them. Consequently, the smallest remaining element $p$ has no prime divisor smaller than itself and must be prime; filtering out multiples of $p$ preserves the invariant and removes all remaining composites whose smallest prime factor is $p$.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean 4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

@@ -1,0 +1,63 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\title{Karatsuba Fast Multiplication: Algebraic Correctness and $O(n^{\log_2 3})$ Bound}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 Karatsuba's sub-quadratic multiplication algorithm (Karatsuba 1960; Karatsuba and Ofman 1962): its 3-multiplication algebraic identity over both $\mathbb{Z}$ and $\mathbb{N}$ (with a proof of zero natural-number underflow), exactness of the recursive algorithm for all depths and inputs, and the exact $3^k = n^{\log_2 3} < 4^k = n^2$ multiplication bound.
+\end{abstract}
+
+\section{Algebraic Identity}
+Given a radix $B \in \mathbb{N}$ and integers $x = x_1 B + x_0$, $y = y_1 B + y_0$, naive expansion requires four products ($x_1 y_1, x_1 y_0, x_0 y_1, x_0 y_0$). Karatsuba computes only three:
+\[
+z_2 = x_1 y_1, \qquad z_0 = x_0 y_0, \qquad z_1 = (x_1 + x_0)(y_1 + y_0) - z_2 - z_0.
+\]
+
+\begin{theorem}[Karatsuba 3-Multiplication Identity]
+For all $B, x_1, x_0, y_1, y_0 \in \mathbb{N}$ (and likewise over $\mathbb{Z}$), $x_1 y_1 + x_0 y_0 \le (x_1 + x_0)(y_1 + y_0)$ and
+\[
+z_2 B^2 + z_1 B + z_0 = (x_1 B + x_0)(y_1 B + y_0).
+\]
+\end{theorem}
+
+\begin{proof}
+Expanding $(x_1 + x_0)(y_1 + y_0) = x_1 y_1 + x_1 y_0 + x_0 y_1 + x_0 y_0$ shows $z_1 = x_1 y_0 + x_0 y_1$ without underflow in $\mathbb{N}$. Distributing $(x_1 B + x_0)(y_1 B + y_0)$ yields $x_1 y_1 B^2 + (x_1 y_0 + x_0 y_1) B + x_0 y_0 = z_2 B^2 + z_1 B + z_0$.
+\end{proof}
+
+\section{Recursive Algorithm and Complexity}
+Define $\mathrm{karatsuba}(0, x, y) = x \cdot y$, and for depth $k + 1$ with radix $B = 2^{2^k}$, set $x_1 = \lfloor x / B \rfloor$, $x_0 = x \bmod B$, $y_1 = \lfloor y / B \rfloor$, $y_0 = y \bmod B$, and
+\[
+\mathrm{karatsuba}(k+1, x, y) = z_2 B^2 + z_1 B + z_0,
+\]
+where $z_2 = \mathrm{karatsuba}(k, x_1, y_1)$, $z_0 = \mathrm{karatsuba}(k, x_0, y_0)$, and $z_1 = \mathrm{karatsuba}(k, x_1 + x_0, y_1 + y_0) - z_2 - z_0$.
+
+\begin{theorem}[Correctness of Recursive Karatsuba]
+For all $k, x, y \in \mathbb{N}$, $\mathrm{karatsuba}(k, x, y) = x \cdot y$.
+\end{theorem}
+
+\begin{proof}
+By induction on $k$ (generalizing $x, y$). At step $k + 1$, the inductive hypothesis evaluates all three recursive calls to exact products; applying the Karatsuba identity and $\lfloor x/B \rfloor B + (x \bmod B) = x$ yields $x \cdot y$.
+\end{proof}
+
+\begin{theorem}[Sub-Quadratic Multiplication Bound]
+Let $\mathrm{karatsubaMults}(0) = 1$, $\mathrm{karatsubaMults}(k+1) = 3 \cdot \mathrm{karatsubaMults}(k)$, and $\mathrm{schoolbookMults}(0) = 1$, $\mathrm{schoolbookMults}(k+1) = 4 \cdot \mathrm{schoolbookMults}(k)$. Then for all $k \in \mathbb{N}$,
+\[
+\mathrm{karatsubaMults}(k) = 3^k \quad \text{and} \quad \mathrm{schoolbookMults}(k) = 4^k = (2^k)^2,
+\]
+and for every $k \ge 1$ (input width $n = 2^k \ge 2$), $\mathrm{karatsubaMults}(k) = 3^k < 4^k = n^2$.
+\end{theorem}
+
+\section{Formalization Notes}
+All definitions and theorems are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.KaratsubaMultiplication}.
+
+\end{document}

@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Segment Tree: Range-Sum Query, Point-Update Correctness, and Logarithmic Height}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a pure Lean~4 formalization of binary Segment Trees (Bentley 1977) supporting range-sum queries and point updates. We verify that $\mathrm{build}$ establishes the node-sum invariant, that $\mathrm{query}(ql, qr)$ returns the exact inclusive range sum $\sum_{i=ql}^{qr} a(i)$, that $\mathrm{update}(idx, val)$ preserves the invariant for $a[idx := val]$, and that the tree height over an $n$-element range is at most $\lfloor \log_2 n \rfloor + 2$.
+\end{abstract}
+
+\section{Definitions}
+Given $a : \mathbb{N} \to \mathbb{N}$, define the inclusive range sum $\mathrm{rangeSum}(a, lo, hi) = \sum_{i=lo}^{hi} a(i)$ (and $0$ when $hi < lo$) and the point update $\mathrm{updateFn}(a, idx, val)(i) = val$ if $i = idx$ else $a(i)$. A segment tree is an inductive binary tree
+\[
+t ::= \mathsf{leaf}(idx, val) \mid \mathsf{node}(lo, hi, sum, left, right),
+\]
+with $\mathrm{height}(\mathsf{leaf}) = 1$ and $\mathrm{height}(\mathsf{node}(\dots, l, r)) = \max(\mathrm{height}(l), \mathrm{height}(r)) + 1$.
+
+\begin{definition}[Segment Tree Invariant]
+$\mathrm{Valid}(a, lo, hi, t)$ holds for $\mathsf{leaf}(idx, val)$ iff $lo = hi = idx$ and $val = a(lo)$; and for $\mathsf{node}(l, r, s, left, right)$ iff $lo < hi$, $l = lo$, $r = hi$, $s = \mathrm{rangeSum}(a, lo, hi)$, $\mathrm{Valid}(a, lo, m, left)$, and $\mathrm{Valid}(a, m + 1, hi, right)$ where $m = \lfloor(lo + hi)/2\rfloor$.
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Build Correctness]
+For every $a : \mathbb{N} \to \mathbb{N}$ and $lo \le hi$, $\mathrm{Valid}(a, lo, hi, \mathrm{build}(a, lo, hi))$ and $\mathrm{nodeSum}(\mathrm{build}(a, lo, hi)) = \mathrm{rangeSum}(a, lo, hi)$.
+\end{theorem}
+
+\begin{theorem}[Range-Sum Query Correctness]
+If $\mathrm{Valid}(a, lo, hi, t)$ and $lo \le ql \le qr \le hi$, then
+\[
+\mathrm{query}(ql, qr, t) = \mathrm{rangeSum}(a, ql, qr).
+\]
+\end{theorem}
+
+\begin{proof}
+We prove the stronger overlap specification $\mathrm{query}(ql, qr, t) = \mathrm{rangeSum}(a, \max(lo, ql), \min(hi, qr))$ when $\max(lo, ql) \le \min(hi, qr)$ (and $0$ otherwise) by structural induction on $t$. At an internal node splitting at $m = \lfloor(lo + hi)/2\rfloor$, disjointness returns $0$, full containment returns the cached sum, and partial overlap splits the intersection interval at $m$ using $\mathrm{rangeSum}(a, u, v) = \mathrm{rangeSum}(a, u, m) + \mathrm{rangeSum}(a, m+1, v)$.
+\end{proof}
+
+\begin{theorem}[Point-Update Correctness]
+If $\mathrm{Valid}(a, lo, hi, t)$, then for every $idx, val \in \mathbb{N}$,
+\[
+\mathrm{Valid}(\mathrm{updateFn}(a, idx, val), lo, hi, \mathrm{update}(idx, val, t)).
+\]
+\end{theorem}
+
+\begin{proof}
+By structural induction on $t$. If $idx \notin [lo, hi]$, an auxiliary lemma transfers $\mathrm{Valid}$ unchanged to $\mathrm{updateFn}(a, idx, val)$. Otherwise, $\mathrm{update}$ recurses into the unique child containing $idx$, leaves the sibling untouched (still valid by the out-of-range lemma), and recomputes the root sum as the sum of the two children's cached sums.
+\end{proof}
+
+\begin{theorem}[Logarithmic Height Bound]
+For every $lo \le hi$ with $n = hi - lo + 1$: if $n \le 2^k$ then $\mathrm{height}(\mathrm{build}(a, lo, hi)) \le k + 1$, and unconditionally
+\[
+\mathrm{height}(\mathrm{build}(a, lo, hi)) \le \lfloor \log_2 n \rfloor + 2.
+\]
+\end{theorem}
+
+\begin{proof}
+By induction on $k$: if $n \le 2^{k+1}$, both halves $[lo, \lfloor(lo+hi)/2\rfloor]$ and $[\lfloor(lo+hi)/2\rfloor + 1, hi]$ have length at most $2^k$, so each child has height $\le k + 1$ and the parent has height $\le k + 2$. Applying this with $k = \lfloor \log_2 n \rfloor + 1$ (using $n < 2^{\lfloor \log_2 n \rfloor + 1}$) gives $\mathrm{height} \le \lfloor \log_2 n \rfloor + 2$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.SegmentTreeRangeQuery}.
+
+\end{document}

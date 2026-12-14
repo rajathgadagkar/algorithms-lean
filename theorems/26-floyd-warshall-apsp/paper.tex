@@ -1,0 +1,68 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Floyd--Warshall All-Pairs Shortest Paths}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the Floyd--Warshall all-pairs shortest-path algorithm (Roy 1959, Floyd 1962, Warshall 1962) on weighted directed graphs with integer edge weights. We prove the $k$-intermediate-vertex dynamic programming invariant, conclude all-pairs shortest-walk optimality whenever no negative-weight cycle exists, and establish diagonal negative-cycle detection and the all-pairs triangle inequality.
+\end{abstract}
+
+\section{Definitions}
+
+Let $G = (V, w)$ be a weighted directed graph on $V = \{0, \dots, n - 1\}$ with partial integer edge weights $w : V \times V \to \mathbb{Z} \cup \{\infty\}$. For $k \in \mathbb{N}$, a $k$-restricted walk $p : u \leadsto_k v$ of weight $d \in \mathbb{Z}$ is a directed walk whose strictly intermediate vertices all have index $< k$; an unrestricted walk $u \leadsto v$ has no restriction on intermediate vertices. We say $G$ has no negative cycle if every closed walk $x \leadsto x$ has weight $\ge 0$.
+
+The Floyd--Warshall table $\mathrm{fw}_k : V \times V \to \mathbb{Z} \cup \{\infty\}$ is defined by
+\[
+  \mathrm{fw}_0(u, v) = \begin{cases} \min(0, w(u, v)) & u = v, \\ w(u, v) & u \neq v, \end{cases}
+  \qquad
+  \mathrm{fw}_{k+1}(u, v) = \min\!\big(\mathrm{fw}_k(u, v),\; \mathrm{fw}_k(u, k) + \mathrm{fw}_k(k, v)\big)
+\]
+for $0 \le k < n$.
+
+\section{Main Theorems}
+
+\begin{lemma}[Pivot Decomposition]
+Assume $G$ has no negative cycle and $k < n$. For every walk $u \leadsto_{k+1} v$ of weight $d$, either there exists a walk $u \leadsto_k v$ of weight $d' \le d$, or there exist walks $u \leadsto_k k$ of weight $d_1$ and $k \leadsto_k v$ of weight $d_2$ with $d_1 + d_2 \le d$.
+\end{lemma}
+
+\begin{proof}
+By structural induction on the walk $u \leadsto_{k+1} v$. The empty walk and single-edge walk already satisfy $u \leadsto_k v$. For a walk starting with edge $(u, x)$ ($x < k + 1$) followed by $x \leadsto_{k+1} v$, apply the inductive hypothesis to the suffix. If $x < k$, prepending $(u, x)$ preserves both alternatives. If $x = k$, then in the first alternative $(u, k)$ and $k \leadsto_k v$ directly give the second alternative; in the second alternative, the inductive hypothesis supplies a closed walk $k \leadsto_k k$ of weight $d_1 \ge 0$ (by the no-negative-cycle hypothesis) and $k \leadsto_k v$ of weight $d_2$, so excising the closed walk gives $w(u, k) + d_2 \le w(u, k) + d_1 + d_2 \le d$.
+\end{proof}
+
+\begin{theorem}[$k$-Intermediate-Vertex Invariant and All-Pairs Shortest Paths]
+Assume $G$ has no negative cycle.
+\begin{enumerate}
+  \item For every $k \le n$ and $u, v \in V$, $\mathrm{fw}_k(u, v) = d < \infty$ iff $d$ is the exact minimum weight over all $k$-restricted walks $u \leadsto_k v$, and $\mathrm{fw}_k(u, v) = \infty$ iff no such walk exists.
+  \item For every $u, v \in V$, $\mathrm{fw}_n(u, v)$ equals the exact minimum weight over all directed walks $u \leadsto v$ (and $\infty$ iff $v$ is unreachable from $u$).
+  \item For all $u, x, v \in V$, $\mathrm{fw}_n(u, v) \le \mathrm{fw}_n(u, x) + \mathrm{fw}_n(x, v)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Soundness (every finite $\mathrm{fw}_k(u, v)$ is realized by a $k$-restricted walk) follows by induction on $k$ via walk splicing at pivot $k$. Lower-bound optimality ($\mathrm{fw}_k(u, v) \le d$ for every $u \leadsto_k v$ of weight $d$) follows by induction on $k$ using Pivot Decomposition. This proves (1). Since every vertex in $\{0, \dots, n - 1\}$ has index $< n$, $n$-restricted walks coincide with unrestricted walks, giving (2). Concatenating shortest walks $u \leadsto x$ and $x \leadsto v$ yields (3).
+\end{proof}
+
+\begin{theorem}[Diagonal Negative-Cycle Detection]
+If $\mathrm{fw}_n(u, u) < 0$ for some $u \in V$, then $G$ contains a negative-weight directed cycle.
+\end{theorem}
+
+\begin{proof}
+By soundness of $\mathrm{fw}_n$, $\mathrm{fw}_n(u, u) = d < 0$ is witnessed by a closed walk $u \leadsto u$ of weight $d < 0$, contradicting the absence of negative cycles.
+\end{proof}
+
+\section{Formal Verification}
+
+All results are formalized in pure Lean~4 (\texttt{v4.36.0}, zero external dependencies) under namespace \texttt{Algorithms.FloydWarshall} in \texttt{Theorem.lean}, with main theorems \texttt{fwDist\_exact\_under}, \texttt{floyd\_warshall\_apsp}, \texttt{floyd\_warshall\_neg\_cycle\_detection}, and \texttt{floyd\_warshall\_triangle}.
+
+\end{document}

@@ -1,0 +1,51 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Bipartite Graph Characterization via BFS Distance Parity}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of K\"onig's bipartite graph characterization (1936): a finite undirected graph is 2-colorable if and only if it contains no odd-length closed walk. The sufficiency direction is proved via the breadth-first search (BFS) distance parity coloring relative to canonical connected-component representatives.
+\end{abstract}
+
+\section{Definitions}
+
+Let $G = (V, E)$ be a finite undirected graph on $V = \{0, \dots, n - 1\}$ with symmetric adjacency relation $E$. A 2-coloring $c : V \to \{\mathrm{false}, \mathrm{true}\}$ is valid if $c(u) \neq c(v)$ whenever $\{u, v\} \in E$, and $G$ is 2-colorable if a valid 2-coloring exists. An undirected walk $u \leadsto_k v$ of length $k \in \mathbb{N}$ is a sequence $u = v_0, v_1, \dots, v_k = v$ with $\{v_i, v_{i+1}\} \in E$ for all $0 \le i < k$. An odd closed walk is a walk $u \leadsto_k u$ with $k \equiv 1 \pmod 2$.
+
+For each $v \in V$, let $\mathrm{rep}(v) \in V$ be the minimum-index vertex in $v$'s connected component. Whenever $s$ and $v$ are connected, let $\mathrm{dist}(s, v) = \min \{ k \in \mathbb{N} : s \leadsto_k v \}$ be the BFS shortest-path distance from $s$ to $v$. Define the BFS parity coloring $c_{\mathrm{BFS}}(v) := (\mathrm{dist}(\mathrm{rep}(v), v) \bmod 2 = 1)$.
+
+\section{Main Theorems}
+
+\begin{lemma}[Walk-Parity Invariant]
+If $c$ is a valid 2-coloring of $G$ and $u \leadsto_k v$ is a walk of length $k$, then $c(v) = c(u)$ if $k$ is even and $c(v) = \neg c(u)$ if $k$ is odd.
+\end{lemma}
+
+\begin{proof}
+By induction on $k$. For $k = 0$, $v = u$ and $0$ is even. For a step $\{u, x\} \in E$ followed by $x \leadsto_k v$, validity forces $c(x) = \neg c(u)$, so flipping parity from $k$ to $k + 1$ preserves the invariant.
+\end{proof}
+
+\begin{theorem}[K\"onig's Bipartite Characterization, 1936]
+A finite undirected graph $G$ is 2-colorable if and only if $G$ contains no odd closed walk. Moreover, when $G$ contains no odd closed walk, the BFS distance parity coloring $c_{\mathrm{BFS}}$ is a valid 2-coloring of $G$.
+\end{theorem}
+
+\begin{proof}
+($\Rightarrow$) Suppose $c$ is a valid 2-coloring of $G$ and $u \leadsto_k u$ is an odd closed walk. By the Walk-Parity Invariant, $c(u) = \neg c(u)$, a contradiction.
+
+($\Leftarrow$) Suppose $G$ has no odd closed walk, and let $\{u, v\} \in E$. Since $u$ and $v$ are adjacent, they belong to the same connected component, so $r := \mathrm{rep}(u) = \mathrm{rep}(v)$. Let $d_u = \mathrm{dist}(r, u)$ and $d_v = \mathrm{dist}(r, v)$. By definition of $\mathrm{dist}$, there exist walks $r \leadsto_{d_u} u$ and $r \leadsto_{d_v} v$. Reversing the second walk (by symmetry of $E$) yields $v \leadsto_{d_v} r$. Concatenating $r \leadsto_{d_u} u$, the edge $\{u, v\}$, and $v \leadsto_{d_v} r$ yields a closed walk $r \leadsto_{d_u + 1 + d_v} r$. Since $G$ has no odd closed walk, $d_u + 1 + d_v$ must be even, which implies $d_u \not\equiv d_v \pmod 2$. Hence $c_{\mathrm{BFS}}(u) \neq c_{\mathrm{BFS}}(v)$, proving that $c_{\mathrm{BFS}}$ is a valid 2-coloring.
+\end{proof}
+
+\section{Formal Verification}
+
+All results are formalized in pure Lean~4 (\texttt{v4.36.0}, zero external dependencies) under namespace \texttt{Algorithms.BipartiteOddCycle} in \texttt{Theorem.lean}, with main theorems \texttt{twoColorable\_no\_odd\_closed\_walk}, \texttt{bfsDist\_spec}, \texttt{bfsParityColor\_isTwoColoring}, and \texttt{bipartite\_iff\_no\_odd\_closed\_walk}.
+
+\end{document}

@@ -1,0 +1,66 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Eulerian Circuit Theorem and Hierholzer's Splicing Algorithm}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, constructive proof and pure Lean~4 formalization of the Euler--Hierholzer theorem (Euler 1736, Hierholzer 1873) for finite undirected multigraphs with parallel edges and self-loops. We prove necessity of even vertex degrees, Hierholzer's cycle extraction and closed-trail splicing lemmas, and full sufficiency for connected even-degree multigraphs.
+\end{abstract}
+
+\section{Definitions}
+
+Let $E$ be a finite list of undirected edges $(u, v) \in \mathbb{N} \times \mathbb{N}$ (representing a multigraph allowing parallel edges and self-loops). The degree $\deg_E(x)$ counts endpoints equal to $x$ across all edges in $E$ (so a self-loop $(x, x)$ contributes $2$). We say $E$ is \emph{even-degree} if $\deg_E(x) \equiv 0 \pmod 2$ for all $x \in \mathbb{N}$, and \emph{connected} if any two vertices of positive degree are joined by a path in $E$.
+
+A \emph{trail} $T : u \leadsto v$ is a sequence of edges traversed consecutively from $u$ to $v$ (each edge traversed in either direction). A trail is \emph{closed} if $u = v$, and an \emph{Eulerian circuit} of $E$ based at $s$ is a closed trail $T : s \leadsto s$ whose edge list is a permutation of $E$.
+
+\section{Main Theorems}
+
+\begin{lemma}[Trail Degree Parity and Necessity]
+For any trail $T : u \leadsto v$ and any vertex $x \in \mathbb{N}$,
+\[
+  \deg_T(x) + \mathbf{1}[u = x] + \mathbf{1}[v = x] \equiv 0 \pmod 2.
+\]
+In particular, every closed trail has even degree at every vertex, every graph admitting an Eulerian circuit is even-degree, and removing a closed trail from an even-degree multigraph leaves an even-degree remainder.
+\end{lemma}
+
+\begin{proof}
+By structural induction on the trail $T$. Each edge step $(a, b)$ increments the degrees of $a$ and $b$ by $1$, preserving the parity sum at every vertex $x$. For a closed trail ($u = v$), the indicator terms cancel mod $2$, so $\deg_T(x)$ is even. Permutation invariance of $\deg$ gives necessity and preservation under edge removal.
+\end{proof}
+
+\begin{lemma}[Hierholzer Cycle Extraction and Splicing]
+\begin{enumerate}
+  \item \emph{Cycle Extraction:} If $E$ is even-degree and $\deg_E(s) > 0$, then there exist a nonempty closed trail $T : s \leadsto s$ and a remainder $R$ such that $T \mathbin{+\!\!+} R$ is a permutation of $E$ and $R$ is even-degree.
+  \item \emph{Splicing:} If $T_1 : s \leadsto s$ is a closed trail with $\deg_{T_1}(x) > 0$ and $T_2 : x \leadsto x$ is a closed trail, then there exists a closed trail $T' : s \leadsto s$ whose edge list is a permutation of $T_1 \mathbin{+\!\!+} T_2$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+For (1), start from any edge incident to $s$ and greedily extend a nonempty trail $T : s \leadsto u$ using edges from the remaining multiset $R$. While $u \neq s$, Trail Degree Parity implies $\deg_T(u)$ is odd; since $\deg_T(u) + \deg_R(u) = \deg_E(u)$ is even, $\deg_R(u) > 0$, so an unused edge incident to $u$ exists in $R$. Since $|R|$ strictly decreases at each step, the process terminates at $u = s$. For (2), split $T_1 = A \mathbin{+\!\!+} B$ at $x$ and form $T' = A \mathbin{+\!\!+} T_2 \mathbin{+\!\!+} B$.
+\end{proof}
+
+\begin{theorem}[Euler--Hierholzer Characterization]
+For any finite multigraph $E$ and vertex $s$ with $\deg_E(s) > 0$, $E$ admits an Eulerian circuit based at $s$ if and only if $E$ is even-degree and connected.
+\end{theorem}
+
+\begin{proof}
+($\Rightarrow$) Necessity of even degrees follows from Lemma~1; connectivity follows because every positive-degree vertex is visited by the Eulerian circuit and therefore reachable from $s$.
+
+($\Leftarrow$) By Cycle Extraction, obtain an initial nonempty closed trail $T_0 : s \leadsto s$ and remainder $R_0$. We proceed by induction on $|R|$. If $R = \emptyset$, then $T$ is an Eulerian circuit. Otherwise, pick any edge in $R$ with endpoint $w$; connectivity of $E$ gives a path from $s$ ($\deg_T(s) > 0$) to $w$ ($\deg_R(w) > 0$). Along this path, the first edge belonging to $R$ identifies a bridge vertex $x$ with both $\deg_T(x) > 0$ and $\deg_R(x) > 0$. Extracting a nonempty closed trail $C : x \leadsto x$ from the even-degree remainder $R$ and splicing $C$ into $T$ at $x$ strictly reduces $|R|$ until all edges are absorbed.
+\end{proof}
+
+\section{Formal Verification}
+
+All results are formalized constructively in pure Lean~4 (\texttt{v4.36.0}, zero external dependencies, using only \texttt{propext} and \texttt{Quot.sound}) under namespace \texttt{Algorithms.EulerianCircuit} in \texttt{Theorem.lean}, with main theorems \texttt{eulerian\_necessity}, \texttt{closedTrail\_splice}, \texttt{hierholzer\_cycle\_extract}, \texttt{eulerian\_sufficiency}, and \texttt{eulerian\_iff\_connected\_even}.
+
+\end{document}

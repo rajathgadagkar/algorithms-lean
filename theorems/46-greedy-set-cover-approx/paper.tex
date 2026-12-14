@@ -1,0 +1,68 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Greedy Set Cover: An Exact $H_n$-Approximation Guarantee}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 the Johnson (1974), Lov\'asz (1975), and Chv\'atal (1979) $H_n$-approximation guarantee for the greedy Set Cover algorithm. Over exact non-negative rationals (\texttt{NNRat}), we prove that if a finite family of subsets covers $\mathrm{Fin}\,n$, then the greedy maximum-uncovered-coverage algorithm returns a valid cover of cardinality at most $H_n \cdot |\mathrm{OPT}|$ for every valid subcover $\mathrm{OPT}$.
+\end{abstract}
+
+\section{Definitions}
+Let $U = \mathrm{Fin}\,n$ and let $\mathcal{S} : \mathrm{List}\,(\mathrm{Fin}\,n \to \mathsf{Bool})$ be a finite family of subsets.
+
+\begin{definition}[Exact Rationals, Harmonic Numbers, and Greedy Set Cover]
+\begin{itemize}
+  \item Exact non-negative rationals \texttt{NNRat} are pairs $(a, b) \in \mathbb{N} \times \mathbb{N}_{>0}$ ordered by $(a, b) \le (c, d) \iff ad \le cb$.
+  \item The $k$-th harmonic number is $H_k = \sum_{i=1}^k \frac{1}{i}$ in \texttt{NNRat} (with $H_0 = 0$).
+  \item A list $C$ of subsets is a \emph{valid cover} (\texttt{IsCover}) if $\forall x \in \mathrm{Fin}\,n,\; \exists S \in C,\; S(x) = \mathsf{true}$.
+  \item \texttt{greedySetCover} starts with all $n$ elements uncovered and repeatedly chooses a subset $S \in \mathcal{S}$ maximizing the number $\mathrm{newCov}(S, \mathrm{covered})$ of newly covered elements until no uncovered elements remain.
+\end{itemize}
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{lemma}[Averaging and One-Step Charging Bound]
+Suppose $r > 0$ elements remain uncovered and $\mathrm{opt} \subseteq \mathcal{S}$ is a valid cover of $\mathrm{Fin}\,n$. Let $c = \mathrm{newCov}(\mathrm{bestSet}(\mathcal{S}, \mathrm{covered}), \mathrm{covered})$. Then $r \le |\mathrm{opt}| \cdot c$ (hence $c \ge 1$), and in \texttt{NNRat}:
+\[
+1 + |\mathrm{opt}| \cdot H_{r - c} \le |\mathrm{opt}| \cdot H_r.
+\]
+\end{lemma}
+
+\begin{proof}
+Because $\mathrm{opt}$ covers all $r$ uncovered elements, $\sum_{T \in \mathrm{opt}} \mathrm{newCov}(T, \mathrm{covered}) \ge r$. Since $\mathrm{bestSet}$ maximizes $\mathrm{newCov}$ over $\mathcal{S} \supseteq \mathrm{opt}$, we obtain $r \le |\mathrm{opt}| \cdot c$. Next, each of the $c$ terms in $H_r - H_{r-c} = \sum_{j = r - c + 1}^r \frac{1}{j}$ satisfies $\frac{1}{j} \ge \frac{1}{r}$, giving $\frac{c}{r} \le H_r - H_{r-c}$. Multiplying by $|\mathrm{opt}|$ and using $r \le |\mathrm{opt}| \cdot c$ yields $1 \le |\mathrm{opt}| \cdot \frac{c}{r} \le |\mathrm{opt}| \cdot (H_r - H_{r-c})$, from which the claim follows.
+\end{proof}
+
+\begin{theorem}[Feasibility]
+If $\mathcal{S}$ covers $\mathrm{Fin}\,n$, then $\mathrm{greedySetCover}(\mathcal{S})$ is a valid cover of $\mathrm{Fin}\,n$ whose elements all belong to $\mathcal{S}$.
+\end{theorem}
+
+\begin{theorem}[$H_n$-Approximation Guarantee]
+For every finite universe $\mathrm{Fin}\,n$, family $\mathcal{S}$, and valid cover $\mathrm{opt} \subseteq \mathcal{S}$,
+\[
+|\mathrm{greedySetCover}(\mathcal{S})| \le H_n \cdot |\mathrm{opt}|
+\]
+in exact non-negative rational arithmetic (\texttt{NNRat}).
+\end{theorem}
+
+\begin{proof}
+By induction on the remaining iteration budget, starting from any coverage mask with $r$ uncovered elements, the greedy loop adds at most $|\mathrm{opt}| \cdot H_r$ sets: each step adds $1$ set and reduces $r$ to $r - c$, so applying the inductive hypothesis and the One-Step Charging Bound gives
+\[
+1 + |\mathrm{greedyLoop}_{\mathrm{rest}}| \le 1 + |\mathrm{opt}| \cdot H_{r - c} \le |\mathrm{opt}| \cdot H_r.
+\]
+Initializing with the empty mask ($r = n$) yields $|\mathrm{greedySetCover}(\mathcal{S})| \le H_n \cdot |\mathrm{opt}|$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.GreedySetCoverApprox}.
+
+\end{document}

@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Longest Increasing Subsequence, Patience Sorting, and the Erd\H{o}s--Szekeres Theorem}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the Longest Increasing Subsequence (LIS) problem via Patience Sorting (Schensted 1961; Mallows 1962) and the Erd\H{o}s--Szekeres theorem (1935). We formalize strictly increasing subsequences, non-increasing pile decompositions, and greedy leftmost-pile placement with back-pointer chain extraction, proving weak duality, exact LIS optimality and Dilworth-type min-max duality, and the Erd\H{o}s--Szekeres theorem as an immediate pigeonhole corollary.
+\end{abstract}
+
+\section{Introduction}
+Given a finite sequence $xs \in \mathbb{Z}^*$, patience sorting processes elements from left to right, placing each element $x$ on top of the leftmost pile whose top card $t$ satisfies $x \le t$ (or opening a new pile $[x]$ on the right). Maintaining a back-pointer from each placed card to the top card of the immediately preceding pile yields a strictly increasing subsequence whose length equals the number of piles. Combined with weak duality between strictly increasing subsequences and non-increasing pile decompositions, this simultaneously establishes exact LIS optimality and yields a short, constructive proof of the Erd\H{o}s--Szekeres theorem.
+
+\section{Definitions}
+\begin{definition}[Monotone Subsequences and Pile Decompositions]
+For $xs \in \mathbb{Z}^*$, let $\mathrm{IsIncSubseq}(\mathrm{sub}, xs)$ hold when $\mathrm{sub}$ is a strictly increasing subsequence of $xs$, and let $\mathrm{IsNonIncSubseq}(\mathrm{sub}, xs)$ hold when $\mathrm{sub}$ is a non-increasing subsequence of $xs$. We say $\mathrm{IsNonIncDecomp}(\mathrm{piles}, xs)$ holds when $xs$ is partitioned in arrival order into piles (stored top-first) such that whenever $x$ is placed onto a pile with top card $t$, we have $x \le t$.
+\end{definition}
+
+\begin{definition}[Patience Sorting and Back-Pointer Extraction]
+Define $\mathrm{patiencePiles}(xs)$ by greedily placing each element of $xs$ onto the leftmost pile with top card $\ge x$, or appending a new pile $[x]$. Define $\mathrm{patienceChains}(xs)$ to maintain pairs $(\mathrm{cards}, \mathrm{chain})$ where placing $x$ onto pile $j$ sets its chain to $[x]$ if $j = 0$ and $\mathrm{chain}_{j-1} \mathbin{+\!+} [x]$ if $j > 0$. Let $\mathrm{patienceLIS}(xs)$ be the chain of the rightmost pile (or $[]$ if $xs = []$).
+\end{definition}
+
+\section{Weak Duality, Exactness, and Erd\H{o}s--Szekeres}
+\begin{theorem}[Weak Duality]
+If $\mathrm{IsNonIncDecomp}(\mathrm{piles}, xs)$ and $\mathrm{IsIncSubseq}(\mathrm{sub}, xs)$, then $|\mathrm{sub}| \le |\mathrm{piles}|$.
+\end{theorem}
+\begin{proof}
+By induction on the pile decomposition, every strictly increasing subsequence $\mathrm{sub}$ admits an injective assignment of its elements to pile indices $< |\mathrm{piles}|$ such that each assigned pile's current top card is at most the corresponding element of $\mathrm{sub}$. When $x$ is placed on pile $\mathrm{idx}$ with $x \le \mathrm{top}$, no element $y$ of a strictly increasing prefix ending before $x$ can occupy $\mathrm{idx}$ (as $\mathrm{top} \le y < x$ is impossible). By the pigeonhole principle on duplicate-free lists of naturals below $|\mathrm{piles}|$, $|\mathrm{sub}| \le |\mathrm{piles}|$.
+\end{proof}
+
+\begin{theorem}[Patience-Sorting Exactness and Dilworth-Type Duality]
+For every $xs \in \mathbb{Z}^*$:
+\begin{enumerate}
+    \item $\mathrm{IsNonIncDecomp}(\mathrm{patiencePiles}(xs), xs)$;
+    \item $\mathrm{IsIncSubseq}(\mathrm{patienceLIS}(xs), xs)$ and $|\mathrm{patienceLIS}(xs)| = |\mathrm{patiencePiles}(xs)|$;
+    \item For every $\mathrm{sub}$ with $\mathrm{IsIncSubseq}(\mathrm{sub}, xs)$, $|\mathrm{sub}| \le |\mathrm{patienceLIS}(xs)|$, and for every $\mathrm{piles}$ with $\mathrm{IsNonIncDecomp}(\mathrm{piles}, xs)$, $|\mathrm{patienceLIS}(xs)| \le |\mathrm{piles}|$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Greedy leftmost placement satisfies the non-increasing pile invariant by definition. By induction on $xs$, every pile $j$ in $\mathrm{patienceChains}(xs)$ is non-empty with top card $t$ and chain of length $j + 1$ forming a strictly increasing subsequence of $xs$ bounded above by $t$. Whenever $x$ skips pile $j - 1$, $t_{j-1} < x$, so appending $x$ to $\mathrm{chain}_{j-1}$ preserves strict monotonicity and increases length to $j + 1$. Extracting the rightmost chain yields $|\mathrm{patienceLIS}(xs)| = |\mathrm{patiencePiles}(xs)|$, and Theorem~1 establishes both optimality and min-max duality.
+\end{proof}
+
+\begin{theorem}[Erd\H{o}s--Szekeres Theorem, 1935]
+For every $xs \in \mathbb{Z}^*$ and $r, s \in \mathbb{N}$, if $|xs| > r \cdot s$, then
+\[
+\bigl(\exists \mathrm{sub},\; \mathrm{IsIncSubseq}(\mathrm{sub}, xs) \land |\mathrm{sub}| > r\bigr)
+\;\lor\;
+\bigl(\exists \mathrm{sub},\; \mathrm{IsNonIncSubseq}(\mathrm{sub}, xs) \land |\mathrm{sub}| > s\bigr).
+\]
+\end{theorem}
+\begin{proof}
+Let $\mathrm{piles} = \mathrm{patiencePiles}(xs)$. If $|\mathrm{piles}| > r$, then $\mathrm{patienceLIS}(xs)$ is a strictly increasing subsequence of length $|\mathrm{piles}| > r$. Otherwise $|\mathrm{piles}| \le r$, so the sum of pile lengths equals $|xs| > r \cdot s \ge |\mathrm{piles}| \cdot s$. By the pigeonhole principle, some pile $p \in \mathrm{piles}$ has $|p| > s$, and $p.\mathrm{reverse}$ is a non-increasing subsequence of $xs$ of length $|p| > s$.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.LongestIncreasingSubsequence}, with zero external dependencies and only standard Lean core axioms.
+
+\end{document}

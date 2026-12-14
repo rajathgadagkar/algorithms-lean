@@ -1,0 +1,68 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Strongly Connected Components and DAG Condensation}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the structural theorems underlying strongly connected component (SCC) decomposition and Kosaraju's algorithm (Tarjan 1972, Kosaraju 1978, Sharir 1981). We prove that mutual reachability is an equivalence relation invariant under graph transposition, that reachability in the quotient condensation graph lifts faithfully to the underlying graph, that the condensation graph is acyclic (a DAG), and that reachability in the transpose graph from any source SCC extracts that SCC exactly.
+\end{abstract}
+
+\section{Definitions}
+
+Let $G = (V, E)$ be a directed graph on $V = \{0, \dots, n - 1\}$. Let $u \leadsto_G v$ denote directed reachability (the reflexive-transitive closure of $E$), and define mutual reachability $u \sim_G v \iff (u \leadsto_G v \land v \leadsto_G u)$. The transpose graph $G^\top = (V, E^\top)$ has $(u, v) \in E^\top \iff (v, u) \in E$.
+
+Let $\mathrm{SCC}(G) = V / {\sim_G}$ be the quotient of $V$ by $\sim_G$, writing $[u] \in \mathrm{SCC}(G)$ for the equivalence class of $u$. The condensation graph has directed edge $C_1 \to C_2$ iff $C_1 \neq C_2$ and there exist $u \in C_1, v \in C_2$ with $(u, v) \in E$; let $C_1 \leadsto_{\mathrm{cond}} C_2$ denote its reflexive-transitive closure.
+
+\section{Main Theorems}
+
+\begin{theorem}[Equivalence and Transpose Invariance]
+The relation $\sim_G$ is an equivalence relation on $V$. Moreover, for all $u, v \in V$:
+\[
+  (u \leadsto_{G^\top} v \iff v \leadsto_G u) \qquad\text{and}\qquad (u \sim_G v \iff u \sim_{G^\top} v).
+\]
+\end{theorem}
+
+\begin{proof}
+Reflexivity, symmetry, and transitivity of $\sim_G$ follow directly from reflexivity and transitivity of $\leadsto_G$. Reversing each edge along a path shows by induction that $u \leadsto_{G^\top} v \iff v \leadsto_G u$; swapping the two conjuncts of $\sim_G$ gives $u \sim_G v \iff u \sim_{G^\top} v$.
+\end{proof}
+
+\begin{theorem}[Condensation Reachability and Acyclicity]
+For all $u, v \in V$ and $C_1, C_2 \in \mathrm{SCC}(G)$:
+\begin{enumerate}
+  \item $[u] \leadsto_{\mathrm{cond}} [v] \iff u \leadsto_G v$.
+  \item If $C_1 \leadsto_{\mathrm{cond}} C_2$ and $C_2 \leadsto_{\mathrm{cond}} C_1$, then $C_1 = C_2$.
+  \item If $C_1 \to C_2$, then $C_2 \not\leadsto_{\mathrm{cond}} C_1$ (the condensation graph is a DAG).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For (1), any condensation edge $C_1 \to C_2$ is witnessed by $(x, y) \in E$ with $x \in C_1, y \in C_2$, so every $a \in C_1$ reaches $x$, traverses $(x, y)$, and reaches every $b \in C_2$; induction lifts $\leadsto_{\mathrm{cond}}$ to $\leadsto_G$. Conversely, projecting a directed path in $G$ skips intra-SCC edges and records inter-SCC edges as condensation edges. For (2), pick representatives $u \in C_1, v \in C_2$; by (1), $u \leadsto_G v$ and $v \leadsto_G u$, so $u \sim_G v$ and hence $C_1 = [u] = [v] = C_2$. Part~(3) follows immediately from (2) since $C_1 \to C_2$ requires $C_1 \neq C_2$.
+\end{proof}
+
+\begin{theorem}[Kosaraju Second-Pass Extraction]
+If $[u]$ is a source SCC of $G$ (no $C'$ satisfies $C' \to [u]$), then for every $v \in V$,
+\[
+  u \leadsto_{G^\top} v \iff u \sim_G v.
+\]
+\end{theorem}
+
+\begin{proof}
+If $u \sim_G v$, then $v \leadsto_G u$, so $u \leadsto_{G^\top} v$. Conversely, if $u \leadsto_{G^\top} v$, then $v \leadsto_G u$, which projects to $[v] \leadsto_{\mathrm{cond}} [u]$. Because $[u]$ has no incoming condensation edges, induction on $[v] \leadsto_{\mathrm{cond}} [u]$ forces $[v] = [u]$, i.e., $u \sim_G v$.
+\end{proof}
+
+\section{Formal Verification}
+
+All results are formalized in pure Lean~4 (\texttt{v4.36.0}, zero external dependencies) under namespace \texttt{Algorithms.KosarajuSCC} in \texttt{Theorem.lean}, with main theorems \texttt{sameSCC\_equivalence}, \texttt{transpose\_sameSCC\_iff}, \texttt{condReach\_iff\_reach}, \texttt{condensation\_acyclic}, \texttt{condensation\_no\_cycle}, and \texttt{kosaraju\_source\_scc\_transpose\_reach}.
+
+\end{document}

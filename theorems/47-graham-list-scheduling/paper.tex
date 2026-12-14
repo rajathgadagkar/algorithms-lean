@@ -1,0 +1,68 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Graham's List Scheduling: A $(2 - 1/m)$-Approximation for Makespan Minimization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 Ronald Graham's (1966) classical $(2 - 1/m)$-approximation guarantee for greedy list scheduling on $m \ge 1$ identical parallel machines. For any list of jobs and any valid schedule $\mathrm{opt}$, Graham's algorithm produces a load vector $L$ satisfying $m \cdot \mathrm{makespan}(L) \le (2m - 1) \cdot \mathrm{makespan}(\mathrm{opt})$.
+\end{abstract}
+
+\section{Model and Definitions}
+Let $m > 0$ be the number of identical machines and let $\mathrm{jobs} = [p_1, \dots, p_n]$ be a list of natural-number job processing times.
+
+\begin{definition}[Schedules, Makespan, and List Scheduling]
+\begin{itemize}
+  \item A machine load vector is a function $L : \mathrm{Fin}\,m \to \mathbb{N}$ with makespan $\mathrm{makespan}(L) = \max_{i \in \mathrm{Fin}\,m} L(i)$ and total load $\mathrm{totalLoad}(L) = \sum_{i \in \mathrm{Fin}\,m} L(i)$.
+  \item Any job-to-machine assignment $\mathrm{assign} : \mathrm{Fin}\,n \to \mathrm{Fin}\,m$ induces the valid schedule load vector $\mathrm{opt} = \mathrm{scheduleLoads}(\mathrm{jobs}, \mathrm{assign})$.
+  \item \emph{Graham's List Scheduling} (\texttt{listSchedule}) starts from the all-zero load vector and assigns each job in sequence to a machine $j = \mathrm{minMachine}(L)$ minimizing $L(j)$.
+\end{itemize}
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Job and Average-Load Lower Bounds]
+For every list of jobs $\mathrm{jobs}$ and every valid schedule $\mathrm{opt} = \mathrm{scheduleLoads}(\mathrm{jobs}, \mathrm{assign})$:
+\begin{enumerate}
+  \item $\forall p \in \mathrm{jobs},\; p \le \mathrm{makespan}(\mathrm{opt})$.
+  \item $\sum_{p \in \mathrm{jobs}} p \le m \cdot \mathrm{makespan}(\mathrm{opt})$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+By induction on $\mathrm{jobs}$, each job $p$ is added to some machine in $\mathrm{opt}$, so $p \le \mathrm{opt}(j) \le \mathrm{makespan}(\mathrm{opt})$. Similarly, $\mathrm{totalLoad}(\mathrm{opt}) = \sum_{p \in \mathrm{jobs}} p$, and bounding each machine's load by $\mathrm{makespan}(\mathrm{opt})$ gives $\mathrm{totalLoad}(\mathrm{opt}) \le m \cdot \mathrm{makespan}(\mathrm{opt})$.
+\end{proof}
+
+\begin{theorem}[Graham's $(2 - 1/m)$-Approximation Theorem, 1966]
+For every $m > 0$, every list of jobs $\mathrm{jobs}$, and every valid schedule $\mathrm{opt} = \mathrm{scheduleLoads}(\mathrm{jobs}, \mathrm{assign})$,
+\[
+m \cdot \mathrm{makespan}(\mathrm{listSchedule}(m, \mathrm{jobs})) \le (2m - 1) \cdot \mathrm{makespan}(\mathrm{opt}).
+\]
+\end{theorem}
+
+\begin{proof}
+Let $L = \mathrm{listSchedule}(m, \mathrm{jobs})$. By induction on the list of processed jobs, $L$ satisfies $\mathrm{totalLoad}(L) = \sum_{p \in \mathrm{jobs}} p$, and every machine $i$ with $L(i) > 0$ has a witness job $p \in \mathrm{jobs}$ (the last job placed on machine $i$) such that $p \le L(i)$ and $L(i) - p \le L(k)$ for all $k \in \mathrm{Fin}\,m$.
+
+Choose a machine $i^*$ with $L(i^*) = \mathrm{makespan}(L)$. If $L(i^*) = 0$, the inequality is immediate. Otherwise, let $p \in \mathrm{jobs}$ be the witness job for $i^*$ and set $s = L(i^*) - p$, so $\mathrm{makespan}(L) = s + p$ and $L(k) \ge s$ for all $k$. Summing over all $m$ machines yields
+\[
+m \cdot s + p \le \mathrm{totalLoad}(L) = \sum_{q \in \mathrm{jobs}} q \le m \cdot \mathrm{makespan}(\mathrm{opt}).
+\]
+Using $p \le \mathrm{makespan}(\mathrm{opt})$ from the Job Lower Bound, we conclude:
+\[
+m \cdot \mathrm{makespan}(L) = (m \cdot s + p) + (m - 1) p \le m \cdot \mathrm{makespan}(\mathrm{opt}) + (m - 1) \cdot \mathrm{makespan}(\mathrm{opt}) = (2m - 1) \cdot \mathrm{makespan}(\mathrm{opt}). \qedhere
+\]
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.GrahamListScheduling}.
+
+\end{document}

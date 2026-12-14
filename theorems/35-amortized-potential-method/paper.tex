@@ -1,0 +1,50 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Amortized Analysis: The Potential Method, Binary Counters, and Two-Stack Queues\\A Machine-Checked Formalization in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize Tarjan's potential method for amortized complexity analysis (Tarjan, 1985) in pure Lean 4 with zero external dependencies. We prove the general telescoping potential identity and aggregate upper bound, and instantiate the framework on two canonical data structures: an LSB-first binary counter (proving exact arithmetic correctness and a $2k$ bit-flip bound for $k$ increments) and a two-stack functional FIFO queue (proving exact FIFO semantics and a $2k$ stack-operation bound for $k$ queue operations).
+\end{abstract}
+
+\section{Historical Background}
+Tarjan (1985) introduced the potential method as a general framework for proving amortized time bounds on sequences of data-structure operations. By assigning each data-structure state $s$ a non-negative potential $\Phi(s) \in \mathbb{N}$, costly restructuring steps are paid for by a corresponding drop in potential accumulated during earlier inexpensive operations.
+
+\section{Definitions}
+\begin{definition}[Potential System]
+A potential system consists of a state type $S$, an operation type $\mathrm{Op}$, a transition function $\mathrm{step} : S \times \mathrm{Op} \to S$, an actual cost $c : S \times \mathrm{Op} \to \mathbb{N}$, and a potential function $\Phi : S \to \mathbb{N}$. The amortized cost of $\mathrm{op}$ at state $s$ is $\hat{c}(s,\mathrm{op}) = c(s,\mathrm{op}) + \Phi(\mathrm{step}(s,\mathrm{op})) - \Phi(s)$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Telescoping Potential Identity and Upper Bound]
+For any sequence $\mathrm{op}_1, \dots, \mathrm{op}_k$ driving $s_0$ to $s_k$,
+\[
+  \sum_{i=1}^k c(s_{i-1}, \mathrm{op}_i) + \Phi(s_k) = \sum_{i=1}^k \hat{c}(s_{i-1}, \mathrm{op}_i) + \Phi(s_0).
+\]
+If $\hat{c}(s,\mathrm{op}) \le C$ for all $(s,\mathrm{op})$, then $\sum_{i=1}^k c(s_{i-1}, \mathrm{op}_i) \le C k + \Phi(s_0)$.
+\end{theorem}
+\begin{proof}
+Immediate by induction on $k$ via telescoping cancellation of intermediate potentials and $\Phi(s_k) \ge 0$.
+\end{proof}
+
+\begin{theorem}[Binary Counter and Two-Stack Queue]
+\begin{enumerate}
+  \item For an LSB-first binary counter with $\Phi(b) = \mathrm{popcount}(b)$, $\mathrm{toNat}(\mathrm{inc}(b)) = \mathrm{toNat}(b) + 1$, every increment satisfies $\hat{c}(b) = 2$, and $k$ increments from $0$ flip at most $2k$ bits.
+  \item For a two-stack queue $(\mathrm{inbox}, \mathrm{outbox})$ representing $\mathrm{outbox} \mathbin{+\!\!+} \mathrm{reverse}(\mathrm{inbox})$ with $\Phi = |\mathrm{inbox}|$, \texttt{enqueue} and \texttt{dequeue} satisfy exact FIFO semantics, every operation has $\hat{c} \le 2$, and $k$ operations from empty perform at most $2k$ stack operations.
+\end{enumerate}
+\end{theorem}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean 4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

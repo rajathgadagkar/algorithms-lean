@@ -1,0 +1,64 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Minimum Coin Change Dynamic Programming: Exact Optimality}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the dynamic programming algorithm for the minimum coin change problem (Wright 1975; Cormen et al.). For any list of positive coin denominations and any target amount, we formalize both the optimal-value recurrence and a constructive witness recurrence, and prove soundness, global optimality over all valid coin combinations, and exact characterization of infeasibility.
+\end{abstract}
+
+\section{Introduction}
+Given a finite list of positive coin denominations $\mathrm{coins} \in \mathbb{N}^*$ ($\forall c \in \mathrm{coins},\; c > 0$) and a target amount $T \in \mathbb{N}$, the minimum coin change problem asks for a multiset (represented as a list) of coins from $\mathrm{coins}$ summing to $T$ with minimum cardinality, or a proof that no such combination exists. Unlike greedy heuristics, which fail on non-canonical denomination systems, the dynamic programming recurrence solves every instance exactly.
+
+\section{Definitions}
+\begin{definition}[Valid Coin Combinations]
+For $\mathrm{coins} \in \mathbb{N}^*$, $T \in \mathbb{N}$, and $\mathrm{combo} \in \mathbb{N}^*$, let $\mathrm{sumCoins}(\mathrm{combo})$ denote the sum of elements in $\mathrm{combo}$. We say $\mathrm{Valid}(\mathrm{coins}, T, \mathrm{combo})$ holds if $(\forall c \in \mathrm{combo},\; c \in \mathrm{coins})$ and $\mathrm{sumCoins}(\mathrm{combo}) = T$.
+\end{definition}
+
+\begin{definition}[Coin Change DP Recurrence and Witness]
+Let $\mathrm{optMin}$ denote minimum on $\mathrm{Option}\,\mathbb{N}$ where $\mathrm{none}$ acts as $+\infty$, and let $\mathrm{optMinList}$ pick the shorter of two optional lists. Define $\mathrm{minCoins}(\mathrm{coins}, T)$ and $\mathrm{minCoinsWitness}(\mathrm{coins}, T)$ by well-founded recursion on $T$:
+\begin{align*}
+\mathrm{minCoins}(\mathrm{coins}, 0) &= \mathrm{some}\ 0, \\
+\mathrm{minCoins}(\mathrm{coins}, t + 1) &= \mathrm{optMin}_{\substack{c \in \mathrm{coins} \\ 0 < c \le t + 1}} \bigl(\mathrm{minCoins}(\mathrm{coins}, t + 1 - c).\mathrm{map}(+1)\bigr),
+\end{align*}
+with $\mathrm{minCoinsWitness}$ returning $\mathrm{some}\ []$ at $0$ and prepending $c$ to the recursive witness for $t + 1 - c$.
+\end{definition}
+
+\section{Soundness, Optimality, and Completeness}
+\begin{lemma}[Witness Validity and Length Synchronization]
+For all $\mathrm{coins} \in \mathbb{N}^*$ and $T \in \mathbb{N}$:
+\begin{enumerate}
+    \item $(\mathrm{minCoinsWitness}(\mathrm{coins}, T)).\mathrm{map}(\mathrm{length}) = \mathrm{minCoins}(\mathrm{coins}, T)$.
+    \item If $\mathrm{minCoinsWitness}(\mathrm{coins}, T) = \mathrm{some}\ \mathrm{combo}$, then $\mathrm{Valid}(\mathrm{coins}, T, \mathrm{combo})$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Both properties follow by strong induction on $T$. At $T = 0$, $[]$ has length $0$ and sum $0$. At $T = t + 1$, every candidate $c :: \mathrm{subCombo}$ with $0 < c \le t + 1$ and valid $\mathrm{subCombo}$ for $t + 1 - c$ is valid for $t + 1$ with length $|\mathrm{subCombo}| + 1$, and $\mathrm{optMinList}$ preserves length agreement with $\mathrm{optMin}$.
+\end{proof}
+
+\begin{theorem}[Exact Optimality and Completeness of Coin Change DP]
+Suppose $\forall c \in \mathrm{coins},\; 0 < c$. Then for every $T \in \mathbb{N}$:
+\begin{enumerate}
+    \item \emph{(Soundness)} $\mathrm{minCoins}(\mathrm{coins}, T) = \mathrm{some}\ k \implies \exists \mathrm{combo},\; \mathrm{Valid}(\mathrm{coins}, T, \mathrm{combo}) \land |\mathrm{combo}| = k$.
+    \item \emph{(Optimality)} $\mathrm{minCoins}(\mathrm{coins}, T) = \mathrm{some}\ k \implies \forall \mathrm{combo},\; \mathrm{Valid}(\mathrm{coins}, T, \mathrm{combo}) \implies k \le |\mathrm{combo}|$.
+    \item \emph{(Completeness / Infeasibility)} $\mathrm{minCoins}(\mathrm{coins}, T) = \mathrm{none} \iff \neg\exists \mathrm{combo},\; \mathrm{Valid}(\mathrm{coins}, T, \mathrm{combo})$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Claim (1) is immediate from Lemma~1. For (2), we prove by strong induction on $T$ that any valid $\mathrm{combo}$ implies $\exists k,\; \mathrm{minCoins}(\mathrm{coins}, T) = \mathrm{some}\ k \land k \le |\mathrm{combo}|$. For $T = 0$, $k = 0 \le |\mathrm{combo}|$. For $T = t + 1$, $\mathrm{combo}$ cannot be empty since its sum is $t + 1 > 0$; writing $\mathrm{combo} = c :: \mathrm{rest}$, positivity gives $0 < c \le t + 1$, so $\mathrm{rest}$ is valid for $t + 1 - c < t + 1$. By the induction hypothesis, $\mathrm{minCoins}(\mathrm{coins}, t + 1 - c) = \mathrm{some}\ k'$ with $k' \le |\mathrm{rest}|$, whence $\mathrm{minCoins}(\mathrm{coins}, t + 1) = \mathrm{some}\ k$ with $k \le k' + 1 \le |\mathrm{combo}|$. Claim (3) follows directly from (1) and this existence bound.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.CoinChangeDP}, with zero external dependencies and only standard Lean core axioms.
+
+\end{document}

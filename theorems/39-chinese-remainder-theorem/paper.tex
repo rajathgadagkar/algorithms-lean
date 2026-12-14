@@ -1,0 +1,61 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\title{The Chinese Remainder Theorem and Constructive Reconstruction}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 B\'ezout's identity for coprime moduli, a constructive two-modulus Chinese Remainder Theorem solver with uniqueness modulo $m_1 m_2$, and the general pairwise-coprime Chinese Remainder Theorem over arbitrary finite lists of congruences (Sunzi ~3rd~c.~CE; Gauss 1801).
+\end{abstract}
+
+\section{B\'ezout's Identity and Two-Modulus Reconstruction}
+Define $\mathrm{extGcd}(a, 0) = (1, 0)$ and, for $b > 0$, $\mathrm{extGcd}(a, b) = (v', u' - \lfloor a / b \rfloor v')$ where $(u', v') = \mathrm{extGcd}(b, a \bmod b)$.
+
+\begin{lemma}[B\'ezout's Identity]
+For all $a, b \in \mathbb{N}$ with $(u, v) = \mathrm{extGcd}(a, b)$, $a u + b v = \gcd(a, b)$ in $\mathbb{Z}$.
+\end{lemma}
+
+Given $(r_1, m_1)$ and $(r_2, m_2)$ with $(u, v) = \mathrm{extGcd}(m_1, m_2)$, define the constructive two-modulus CRT solution
+\[
+\mathrm{crt2}(r_1, m_1, r_2, m_2) = \bigl((r_1 m_2 v + r_2 m_1 u) \bmod (m_1 m_2)\bigr) \in [0, m_1 m_2).
+\]
+
+\begin{theorem}[Two-Modulus Chinese Remainder Theorem]
+Let $m_1, m_2 > 0$ satisfy $\gcd(m_1, m_2) = 1$, and set $x = \mathrm{crt2}(r_1, m_1, r_2, m_2)$. Then:
+\begin{enumerate}
+\item $x < m_1 m_2$, $x \equiv r_1 \pmod{m_1}$, and $x \equiv r_2 \pmod{m_2}$.
+\item (Uniqueness) For any $y, z \in \mathbb{N}$, if $y \equiv z \pmod{m_1}$ and $y \equiv z \pmod{m_2}$, then $y \equiv z \pmod{m_1 m_2}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Let $X = r_1 m_2 v + r_2 m_1 u \in \mathbb{Z}$. Since $m_1 u + m_2 v = 1$, we have $X - r_1 = m_1 u (r_2 - r_1)$ and $X - r_2 = m_2 v (r_1 - r_2)$, so $m_1 \mid (X - r_1)$ and $m_2 \mid (X - r_2)$. Reducing $X$ modulo $m_1 m_2$ preserves both congruences. For uniqueness, if $y - z = m_1 k_1 = m_2 k_2$ in $\mathbb{Z}$, then $y - z = (y - z)(m_1 u + m_2 v) = m_1 m_2(k_2 u + k_1 v)$.
+\end{proof}
+
+\section{General Pairwise-Coprime CRT}
+For a list of congruences $\mathrm{cs} = [(r_1, m_1), \dots, (r_k, m_k)]$, define $\mathrm{prodMod}([]) = 1$, $\mathrm{prodMod}((r, m) :: \mathrm{rest}) = m \cdot \mathrm{prodMod}(\mathrm{rest})$, and
+\[
+\mathrm{crtList}([]) = 0, \qquad \mathrm{crtList}((r, m) :: \mathrm{rest}) = \mathrm{crt2}\bigl(r, m, \mathrm{crtList}(\mathrm{rest}), \mathrm{prodMod}(\mathrm{rest})\bigr).
+\]
+
+\begin{theorem}[General Chinese Remainder Theorem]
+Suppose every modulus in $\mathrm{cs}$ is positive and all moduli are pairwise coprime. Then $\mathrm{crtList}(\mathrm{cs}) < \mathrm{prodMod}(\mathrm{cs})$, $\mathrm{crtList}(\mathrm{cs}) \equiv r \pmod{m}$ for every $(r, m) \in \mathrm{cs}$, and any two solutions $x, y \in \mathbb{N}$ satisfying $x \equiv y \pmod{m}$ for all $(r, m) \in \mathrm{cs}$ satisfy $x \equiv y \pmod{\mathrm{prodMod}(\mathrm{cs})}$.
+\end{theorem}
+
+\begin{proof}
+By induction on $\mathrm{cs}$. Multiplying two B\'ezout identities shows that $\gcd(a, b) = \gcd(a, c) = 1 \implies \gcd(a, bc) = 1$, so the head modulus $m$ is coprime to $M = \mathrm{prodMod}(\mathrm{rest})$. Applying the two-modulus theorem yields existence and uniqueness; each tail modulus $m'$ divides $M$, so congruence modulo $M$ implies congruence modulo $m'$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and theorems are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.ChineseRemainderTheorem}.
+
+\end{document}

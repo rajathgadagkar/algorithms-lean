@@ -1,0 +1,77 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{AVL Trees: Height Balance, Rotations, and $O(\log n)$ Height Bound}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a pure Lean~4 formalization of AVL trees (Adelson-Velsky and Landis 1962), verifying that single and double rotations preserve the strict binary search tree invariant and membership, that insertion preserves both $\mathrm{IsBST}$ and the AVL height-balance invariant $\mathrm{IsAVL}$ while increasing height by at most $1$, and that every AVL tree of height $h$ has at least $F_{h+2} - 1$ nodes, implying $h = O(\log n)$.
+\end{abstract}
+
+\section{Definitions}
+An AVL tree $t$ over $\mathbb{N}$ is an inductive binary tree $\mathsf{empty} \mid \mathsf{node}(l, k, r)$ with height $\mathrm{height}(\mathsf{empty}) = 0$, $\mathrm{height}(\mathsf{node}(l, k, r)) = \max(\mathrm{height}(l), \mathrm{height}(r)) + 1$, and node count $\mathrm{size}(t)$.
+
+\begin{definition}[AVL Balance Invariant]
+A tree $t$ satisfies $\mathrm{IsAVL}(t)$ if $t = \mathsf{empty}$, or $t = \mathsf{node}(l, k, r)$ with
+\[
+\mathrm{height}(l) \le \mathrm{height}(r) + 1 \;\land\; \mathrm{height}(r) \le \mathrm{height}(l) + 1 \;\land\; \mathrm{IsAVL}(l) \;\land\; \mathrm{IsAVL}(r).
+\]
+\end{definition}
+
+Single rotations ($\mathrm{rotateRight}$, $\mathrm{rotateLeft}$) and double rotations ($\mathrm{rotateLeftRight}$, $\mathrm{rotateRightLeft}$) are combined into $\mathrm{balance}(l, k, r)$, which restores balance whenever $|\mathrm{height}(l) - \mathrm{height}(r)| = 2$. Insertion $\mathrm{insert}(x, t)$ descends as in a standard BST and calls $\mathrm{balance}$ along the return path.
+
+\section{Main Theorems}
+
+\begin{theorem}[Rotation Correctness]
+The four rotations $\mathrm{rotateRight}$, $\mathrm{rotateLeft}$, $\mathrm{rotateLeftRight}$, and $\mathrm{rotateRightLeft}$ (and hence $\mathrm{balance}$) preserve structural membership $\mathrm{mem}$ and the strict BST invariant $\mathrm{IsBST}$.
+\end{theorem}
+
+\begin{theorem}[Insertion Correctness and Height Control]
+For every tree $t$ and keys $x, y \in \mathbb{N}$:
+\begin{enumerate}
+\item $\mathrm{mem}(y, \mathrm{insert}(x, t)) \iff y = x \lor \mathrm{mem}(y, t)$.
+\item If $\mathrm{IsBST}(t)$, then $\mathrm{IsBST}(\mathrm{insert}(x, t))$.
+\item If $\mathrm{IsAVL}(t)$, then $\mathrm{IsAVL}(\mathrm{insert}(x, t))$ and
+\[
+\mathrm{height}(t) \le \mathrm{height}(\mathrm{insert}(x, t)) \le \mathrm{height}(t) + 1.
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+We first prove a rebalancing lemma: whenever $\mathrm{IsAVL}(l)$, $\mathrm{IsAVL}(r)$, and $|\mathrm{height}(l) - \mathrm{height}(r)| \le 2$, the tree $\mathrm{balance}(l, k, r)$ satisfies $\mathrm{IsAVL}$ and has height in $[\max(h_l, h_r),\, \max(h_l, h_r) + 1]$. Checking the four rotation cases (LL, LR, RR, RL) reduces each balance and height inequality to linear arithmetic. Structural induction on $t$ then closes the theorem.
+\end{proof}
+
+\begin{theorem}[Fibonacci Size Lower Bound and Logarithmic Height]
+Let $F_0 = 0$, $F_1 = 1$, $F_{n+2} = F_{n+1} + F_n$. For every tree $t$ satisfying $\mathrm{IsAVL}(t)$,
+\[
+F_{\mathrm{height}(t) + 2} \le \mathrm{size}(t) + 1,
+\]
+and consequently
+\[
+2^{\lfloor(\mathrm{height}(t) + 1)/2\rfloor} \le \mathrm{size}(t) + 1,
+\]
+establishing $\mathrm{height}(t) = O(\log(\mathrm{size}(t) + 1))$.
+\end{theorem}
+
+\begin{proof}
+By structural induction on $t$. For $t = \mathsf{empty}$, $F_2 = 1 \le 0 + 1$. For $t = \mathsf{node}(l, k, r)$, assume without loss of generality that $h_l \ge h_r$. If $h_l = 0$, then $h_r = 0$ and $F_3 = 2 \le 1 + 1$. If $h_l = h + 1$, then $\mathrm{IsAVL}(t)$ gives $h_r \ge h$, so by the inductive hypothesis and monotonicity of $F$:
+\[
+F_{h + 4} = F_{h + 3} + F_{h + 2} \le (\mathrm{size}(l) + 1) + (\mathrm{size}(r) + 1) = \mathrm{size}(t) + 1.
+\]
+Since $2^k \le F_{2k+1}$ for all $k \in \mathbb{N}$ by induction on $k$, setting $k = \lfloor(\mathrm{height}(t)+1)/2\rfloor$ yields $2^k \le F_{2k+1} \le F_{\mathrm{height}(t)+2} \le \mathrm{size}(t) + 1$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.AVLTreeBalance}.
+
+\end{document}

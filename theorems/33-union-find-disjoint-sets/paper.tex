@@ -1,0 +1,69 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Disjoint-Set Union (Union-Find): Equivalence Invariant and Union-by-Rank Height Bound}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a pure Lean~4 formalization of Disjoint-Set Union with union by rank (Galler--Fischer 1964; Tarjan 1975). We verify termination and uniqueness of root finding, preservation of rank monotonicity and exact equivalence-class merging under $\mathrm{unionByRank}$, and the exponential subtree size bound $2^{\mathrm{rank}(u)} \le \mathrm{subtreeSize}(u) \le n$, establishing $O(\log n)$ tree height.
+\end{abstract}
+
+\section{Definitions}
+A disjoint-set forest on $\mathrm{Fin}\, n$ is a pair $d = (\mathrm{parent}, \mathrm{rank})$ with $\mathrm{parent} : \mathrm{Fin}\, n \to \mathrm{Fin}\, n$ and $\mathrm{rank} : \mathrm{Fin}\, n \to \mathbb{N}$. A node $x$ is a root ($\mathrm{IsRoot}(d, x)$) iff $\mathrm{parent}(x) = x$. Let $\mathrm{Reachable}(d, x, y)$ denote the reflexive-transitive closure of $\mathrm{parent}$, and let $\mathrm{subtreeSize}(d, u)$ count the elements $x \in \mathrm{Fin}\, n$ reaching $u$.
+
+\begin{definition}[Valid DSU Forest]
+A forest $d$ satisfies $\mathrm{Valid}(d)$ iff:
+\begin{enumerate}
+\item $\mathrm{RankMono}(d)$: for all $x \in \mathrm{Fin}\, n$, $\mathrm{parent}(x) \ne x \implies \mathrm{rank}(x) < \mathrm{rank}(\mathrm{parent}(x))$.
+\item $\mathrm{SubtreeBound}(d)$: for all $u \in \mathrm{Fin}\, n$, $2^{\mathrm{rank}(u)} \le \mathrm{subtreeSize}(d, u)$.
+\end{enumerate}
+\end{definition}
+
+Root finding $\mathrm{find}(d, x)$ follows parent pointers for at most $n$ steps, $\mathrm{SameSet}(d, x, y)$ holds iff $\mathrm{find}(d, x) = \mathrm{find}(d, y)$, and $\mathrm{unionByRank}(d, x, y)$ links the root of smaller rank beneath the root of larger rank (incrementing the surviving root's rank on ties).
+
+\section{Main Theorems}
+
+\begin{theorem}[Root Finding Correctness]
+If $\mathrm{Valid}(d)$, then for every $x \in \mathrm{Fin}\, n$, $\mathrm{find}(d, x)$ is a root reachable from $x$, and is the unique root reachable from $x$.
+\end{theorem}
+
+\begin{proof}
+Since $k < 2^k$ for all $k \in \mathbb{N}$, $\mathrm{SubtreeBound}(d)$ yields $\mathrm{rank}(u) < 2^{\mathrm{rank}(u)} \le \mathrm{subtreeSize}(d, u) \le n$. By $\mathrm{RankMono}(d)$, each non-root step strictly increases rank, so induction on the remaining fuel $f$ with invariant $n \le \mathrm{rank}(x) + f$ shows that $\mathrm{findAux}(d, n, x)$ reaches a root. Uniqueness follows because no path leaves a root.
+\end{proof}
+
+\begin{theorem}[Union-by-Rank Invariant Preservation and Equivalence Merging]
+The initial singleton forest satisfies $\mathrm{Valid}(\mathrm{init}(n))$. Moreover, if $\mathrm{Valid}(d)$, then for all $x, y, u, v \in \mathrm{Fin}\, n$:
+\begin{enumerate}
+\item $\mathrm{Valid}(\mathrm{unionByRank}(d, x, y))$.
+\item $\mathrm{SameSet}(\mathrm{unionByRank}(d, x, y), u, v)$ holds iff
+\[
+\mathrm{SameSet}(d, u, v) \lor (\mathrm{SameSet}(d, u, x) \land \mathrm{SameSet}(d, v, y)) \lor (\mathrm{SameSet}(d, u, y) \land \mathrm{SameSet}(d, v, x)).
+\]
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+When $\mathrm{find}(d, x) \ne \mathrm{find}(d, y)$, linking a root $a$ under a distinct root $b$ preserves all existing ancestor paths, so $\mathrm{subtreeSize}$ never decreases. When $\mathrm{rank}(a) = \mathrm{rank}(b) = r$, the subtrees of $a$ and $b$ are disjoint (by uniqueness of roots) and both become subsets of $b$'s new subtree, giving $\mathrm{subtreeSize}(d', b) \ge 2^r + 2^r = 2^{r+1}$. Every element with old root $a$ now reaches $b$, while all other elements retain their old roots, yielding exact equivalence-class merging.
+\end{proof}
+
+\begin{theorem}[Logarithmic Rank and Height Bound]
+If $\mathrm{Valid}(d)$, then for every $u \in \mathrm{Fin}\, n$,
+\[
+2^{\mathrm{rank}(u)} \le \mathrm{subtreeSize}(d, u) \le n,
+\]
+so every root-to-node path has length at most $\lfloor \log_2 n \rfloor$.
+\end{theorem}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.UnionFindDisjointSets}.
+
+\end{document}

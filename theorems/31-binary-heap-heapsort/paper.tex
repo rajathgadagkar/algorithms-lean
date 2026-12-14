@@ -1,0 +1,62 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Binary Min-Heap and Heapsort Correctness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a pure Lean~4 formalization of binary min-heaps and Heapsort (Williams 1964; Floyd 1964). We verify that heap merge, insertion, and minimum extraction preserve both the min-heap ordering invariant and element multiplicities, that $\mathrm{findMin}$ returns the exact minimum element, and that $\mathrm{heapSort}$ produces a sorted permutation of any input list.
+\end{abstract}
+
+\section{Definitions}
+A binary heap over $\mathbb{N}$ is an inductive tree $h ::= \mathsf{empty} \mid \mathsf{node}(v, l, r)$ with element count $\mathrm{count}(x, h)$ and structural membership $\mathrm{mem}(x, h) \iff \mathrm{count}(x, h) > 0$.
+
+\begin{definition}[Min-Heap Invariant]
+The predicate $\mathrm{IsHeap}(h)$ holds for $\mathsf{empty}$, and at $\mathsf{node}(v, l, r)$ iff
+\[
+(\forall y \in l,\, v \le y) \land (\forall y \in r,\, v \le y) \land \mathrm{IsHeap}(l) \land \mathrm{IsHeap}(r).
+\]
+\end{definition}
+
+The meld operation $\mathrm{merge}(h_1, h_2)$ compares root keys $v_1, v_2$: if $v_1 \le v_2$, it returns $\mathsf{node}(v_1, r_1, \mathrm{merge}(l_1, h_2))$; otherwise it returns $\mathsf{node}(v_2, r_2, \mathrm{merge}(h_1, l_2))$. We define $\mathrm{insert}(x, h) = \mathrm{merge}(\mathsf{node}(x, \mathsf{empty}, \mathsf{empty}), h)$, $\mathrm{findMin}(\mathsf{node}(v, l, r)) = \mathsf{some}(v)$, $\mathrm{deleteMin}(\mathsf{node}(v, l, r)) = \mathsf{some}(v, \mathrm{merge}(l, r))$, $\mathrm{fromList}$ by folding $\mathrm{insert}$, and $\mathrm{heapSort}(xs) = \mathrm{toSortedList}(\mathrm{fromList}(xs))$.
+
+\section{Main Theorems}
+
+\begin{theorem}[Heap Operations Preserve Invariant and Multiplicities]
+For all heaps $h, h_1, h_2$ and keys $x, y \in \mathbb{N}$:
+\begin{enumerate}
+\item If $\mathrm{IsHeap}(h_1)$ and $\mathrm{IsHeap}(h_2)$, then $\mathrm{IsHeap}(\mathrm{merge}(h_1, h_2))$ and $\mathrm{count}(x, \mathrm{merge}(h_1, h_2)) = \mathrm{count}(x, h_1) + \mathrm{count}(x, h_2)$.
+\item If $\mathrm{IsHeap}(h)$, then $\mathrm{IsHeap}(\mathrm{insert}(x, h))$ and $\mathrm{count}(y, \mathrm{insert}(x, h)) = \mathbf{1}_{y=x} + \mathrm{count}(y, h)$.
+\item If $\mathrm{IsHeap}(h)$ and $\mathrm{findMin}(h) = \mathsf{some}(m)$, then $\mathrm{mem}(m, h)$ and $\forall y \in h,\, m \le y$.
+\item If $\mathrm{IsHeap}(h)$ and $\mathrm{deleteMin}(h) = \mathsf{some}(m, h')$, then $\mathrm{IsHeap}(h')$, $\forall y \in h,\, m \le y$, $\mathrm{count}(y, h) = \mathbf{1}_{y=m} + \mathrm{count}(y, h')$, and $\mathrm{size}(h') + 1 = \mathrm{size}(h)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Termination of $\mathrm{merge}$ follows from the strict decrease of $\mathrm{size}(h_1) + \mathrm{size}(h_2)$. Functional induction on $\mathrm{merge}$ gives $\mathrm{size}$ and $\mathrm{count}$ additivity, hence $\mathrm{mem}(y, \mathrm{merge}(h_1, h_2)) \iff \mathrm{mem}(y, h_1) \lor \mathrm{mem}(y, h_2)$. In $\mathrm{merge\_isHeap}$, when $v_1 \le v_2$, every key in $l_1$ is $\ge v_1$ by $\mathrm{IsHeap}(h_1)$ and every key in $h_2$ is $\ge v_2 \ge v_1$ by $\mathrm{IsHeap}(h_2)$. The specifications of $\mathrm{insert}$, $\mathrm{findMin}$, and $\mathrm{deleteMin}$ follow immediately.
+\end{proof}
+
+\begin{theorem}[Heapsort Correctness]
+For every list $xs$ over $\mathbb{N}$:
+\[
+\mathrm{Sorted}(\mathrm{heapSort}(xs)) \quad \text{and} \quad \forall x \in \mathbb{N},\; \mathrm{listCount}(x, \mathrm{heapSort}(xs)) = \mathrm{listCount}(x, xs).
+\]
+\end{theorem}
+
+\begin{proof}
+By list induction, $\mathrm{fromList}(xs)$ satisfies $\mathrm{IsHeap}$ and preserves all element multiplicities. By well-founded induction on $\mathrm{size}(h)$, $\mathrm{toSortedList}(h)$ preserves multiplicities and emits elements in non-decreasing order: at $\mathsf{node}(v, l, r)$, if the recursive call on $\mathrm{merge}(l, r)$ starts with $b$, then $\mathrm{count}(b, \mathrm{merge}(l, r)) > 0$, so $b \in l$ or $b \in r$, giving $v \le b$ from $\mathrm{IsHeap}(h)$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.BinaryHeapHeapsort}.
+
+\end{document}

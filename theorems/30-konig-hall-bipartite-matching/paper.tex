@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Hall's Marriage Theorem and K\"onig's Minimax Theorem}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of K\"onig's minimax theorem (1931) and Hall's marriage theorem (1935) for finite bipartite graphs. We prove weak duality ($|M| \le |C|$), Berge's augmenting-path lemma via minimum-length alternating paths, K\"onig's equality $\max |M| = \min |C|$ via the alternating-tree vertex cover construction, and Hall's necessary and sufficient neighborhood condition for left-perfect matchings.
+\end{abstract}
+
+\section{Definitions}
+
+Let $G = (L \cup R, E)$ be a finite bipartite graph on $L = \{0, \dots, m - 1\}$ and $R = \{0, \dots, n - 1\}$. A \emph{matching} $M$ is a partial injection $M : L \rightharpoonup R$ whose graph is contained in $E$, of size $|M| = |\mathrm{dom}(M)|$; $M$ \emph{covers $L$} if $\mathrm{dom}(M) = L$. A \emph{vertex cover} is a pair $(C_L, C_R) \subseteq L \times R$ such that every $(u, v) \in E$ has $u \in C_L$ or $v \in C_R$, of size $|C| = |C_L| + |C_R|$. For $S \subseteq L$, its neighborhood is $N(S) = \{v \in R : \exists u \in S,\; (u, v) \in E\}$.
+
+For a matching $M$, let $Z_L \subseteq L$ be the set of left vertices reachable from some unmatched left vertex via an $M$-alternating path (alternating non-matching edges $L \to R$ and matching edges $R \to L$), and let $Z_R = N(Z_L) \subseteq R$.
+
+\section{Main Theorems}
+
+\begin{lemma}[Weak Duality]
+For every matching $M$ and vertex cover $C = (C_L, C_R)$ of $G$, $|M| \le |C|$.
+\end{lemma}
+
+\begin{proof}
+Split $\mathrm{dom}(M)$ into $\mathrm{dom}(M) \cap C_L$ (of size $\le |C_L|$) and $\mathrm{dom}(M) \setminus C_L$. For every $u \in \mathrm{dom}(M) \setminus C_L$, covering the edge $(u, M(u))$ forces $M(u) \in C_R$; since $M$ is injective, $|\mathrm{dom}(M) \setminus C_L| \le |C_R|$. Summing gives $|M| \le |C_L| + |C_R| = |C|$.
+\end{proof}
+
+\begin{lemma}[Berge's Augmenting Path Lemma]
+If some unmatched right vertex $v$ lies in $Z_R$, then there exists a matching $M'$ with $|M'| = |M| + 1$.
+\end{lemma}
+
+\begin{proof}
+By strong induction on the minimum number $k$ of matched-edge steps in an alternating path $u_0 \leadsto_k u \to v$ from an unmatched $u_0 \in L$ to an unmatched $v \in R$. If $k = 0$, $u = u_0$ is unmatched, so adding $(u, v)$ yields $|M'| = |M| + 1$. If $k = k' + 1$, let $u_{\mathrm{prev}} \to v_{\mathrm{mid}} \stackrel{M}{\leftarrow} u \to v$ be the final two edges. Reassigning $u$ from $v_{\mathrm{mid}}$ to $v$ produces a matching $M_1$ of size $|M|$ in which $v_{\mathrm{mid}}$ is unmatched. By minimality of $k$, $u$ cannot appear on the prefix $u_0 \leadsto_{k'} u_{\mathrm{prev}}$, which therefore remains a valid $M_1$-alternating path of length $k'$ to the unmatched vertex $v_{\mathrm{mid}}$. The inductive hypothesis on $M_1$ yields $|M'| = |M_1| + 1 = |M| + 1$.
+\end{proof}
+
+\begin{theorem}[K\"onig's Minimax Theorem, 1931]
+Every finite bipartite graph $G$ admits a matching $M$ and a vertex cover $C$ with $|M| = |C|$.
+\end{theorem}
+
+\begin{proof}
+Let $M$ be a matching of maximum size in $G$, and define $C_L = L \setminus Z_L$ and $C_R = Z_R$. Every edge $(u, v) \in E$ with $u \notin C_L$ has $u \in Z_L$, hence $v \in N(Z_L) = Z_R = C_R$, so $C = (C_L, C_R)$ is a vertex cover. Every unmatched left vertex lies in $Z_L$, so $C_L \subseteq \mathrm{dom}(M)$. By maximality of $M$ and Berge's Lemma, every $v \in C_R = Z_R$ is matched to some $u' \in L$, which by definition of $Z_L$ satisfies $u' \in Z_L = L \setminus C_L$. Thus $M^{-1}$ injects $C_R$ into $\mathrm{dom}(M) \setminus C_L$, giving $|C_L| + |C_R| \le |M|$. Combined with Weak Duality, $|M| = |C|$.
+\end{proof}
+
+\begin{theorem}[Hall's Marriage Theorem, 1935]
+$G$ admits a matching covering $L$ if and only if $|S| \le |N(S)|$ for every $S \subseteq L$.
+\end{theorem}
+
+\begin{proof}
+($\Rightarrow$) A matching $M$ covering $L$ injects any $S \subseteq L$ into $N(S)$, so $|S| \le |N(S)|$.
+
+($\Leftarrow$) By K\"onig's Theorem, pick $M$ and $C = (C_L, C_R)$ with $|M| = |C_L| + |C_R|$, and set $S = L \setminus C_L$. Every edge out of $S$ must be covered by $C_R$, so $N(S) \subseteq C_R$ and hence $|S| \le |N(S)| \le |C_R|$ by Hall's condition. Therefore $m = |C_L| + |S| \le |C_L| + |C_R| = |M| \le m$, forcing $|M| = m$, i.e., $M$ covers $L$.
+\end{proof}
+
+\section{Formal Verification}
+
+All results are formalized in pure Lean~4 (\texttt{v4.36.0}, zero external dependencies) under namespace \texttt{Algorithms.KonigHall} in \texttt{Theorem.lean}, with main theorems \texttt{weak\_duality}, \texttt{berge\_augment}, \texttt{konig\_theorem}, and \texttt{hall\_marriage\_theorem}.
+
+\end{document}

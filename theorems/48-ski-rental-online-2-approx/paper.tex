@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Online Algorithms and Competitive Analysis: The $(2 - 1/B)$-Competitive Bound for Ski Rental}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 the exact deterministic competitive ratio of the classic Ski Rental problem (Karlin, Manasse, Rudolph, and Sleator 1988). For any buy cost $B \ge 1$, the break-even strategy that rents for $B - 1$ days and buys on day $B$ achieves competitive ratio $2 - 1/B$, and every deterministic online algorithm suffers a worst-case ratio of at least $2 - 1/B$ against an adversarial horizon $T \ge 1$. Moreover, for $B \ge 2$, $k = B$ is the unique optimal deterministic threshold.
+\end{abstract}
+
+\section{Problem Formulation}
+Let $B \ge 1$ be the cost of buying skis (with unit daily rental cost) and $T \ge 1$ be the unknown horizon.
+
+\begin{definition}[Offline Optimum and Deterministic Strategies]
+\begin{itemize}
+  \item The optimal offline cost is $\mathrm{optCost}(B, T) = \min(B, T)$.
+  \item The deterministic threshold strategy with threshold $k \ge 1$ rents for $k - 1$ days and buys on day $k$ if $T \ge k$:
+  \[
+    \mathrm{stratCost}(B, k, T) = \begin{cases} T & \text{if } T < k, \\ (k - 1) + B & \text{if } T \ge k. \end{cases}
+  \]
+  \item A general deterministic strategy either buys on some day $k \ge 1$ or never buys (incurring cost $T$).
+\end{itemize}
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Upper Bound: Break-Even Strategy]
+For all $B \ge 1$ and $T \ge 1$,
+\[
+B \cdot \mathrm{stratCost}(B, B, T) \le (2B - 1) \cdot \mathrm{optCost}(B, T),
+\]
+with equality at $T = B$.
+\end{theorem}
+
+\begin{proof}
+If $T < B$, then $\mathrm{stratCost}(B, B, T) = T = \mathrm{optCost}(B, T)$, and $B \le 2B - 1$ since $B \ge 1$. If $T \ge B$, then $\mathrm{stratCost}(B, B, T) = (B - 1) + B = 2B - 1$ and $\mathrm{optCost}(B, T) = B$, giving $B(2B - 1) = (2B - 1)B$.
+\end{proof}
+
+\begin{theorem}[Tight Deterministic Lower Bound]
+For every $B \ge 1$ and every deterministic online strategy $s$ (either threshold $k \ge 1$ or never buying), there exists an adversarial horizon $T \ge 1$ such that
+\[
+B \cdot \mathrm{evalStrategy}(B, s, T) \ge (2B - 1) \cdot \mathrm{optCost}(B, T).
+\]
+\end{theorem}
+
+\begin{proof}
+If $s$ buys on day $k \ge 1$, the adversary sets $T = k$. When $k \le B$, we have $\mathrm{optCost}(B, k) = k$ and
+\[
+B(k - 1 + B) - (2B - 1)k = (B - 1)(B - k) \ge 0.
+\]
+When $k > B$, we have $\mathrm{optCost}(B, k) = B$ and $k - 1 + B \ge 2B > 2B - 1$, so $B(k - 1 + B) > (2B - 1)B$. Finally, if $s$ never buys, setting $T = 2B$ gives $\mathrm{evalStrategy} = 2B$ and $\mathrm{optCost} = B$, yielding $B(2B) \ge (2B - 1)B$.
+\end{proof}
+
+\begin{theorem}[Uniqueness of the Optimal Threshold]
+For every $B \ge 2$ and every threshold $k \ge 1$ with $k \ne B$, there exists $T \ge 1$ such that
+\[
+B \cdot \mathrm{stratCost}(B, k, T) > (2B - 1) \cdot \mathrm{optCost}(B, T).
+\]
+\end{theorem}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.SkiRentalOnline}.
+
+\end{document}

@@ -1,0 +1,87 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\title{Master Theorem for Divide-and-Conquer Recurrences}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 the exact recursion-tree expansion and all three cases of the Master Theorem for divide-and-conquer recurrences (Bentley, Haken, and Saxe, 1980) with explicit natural-number constants and zero external dependencies.
+\end{abstract}
+
+\section{Recurrence and Recursion-Tree Expansion}
+For branching factor $a \in \mathbb{N}$, subproblem divisor $b \in \mathbb{N}$, combine-cost function $f : \mathbb{N} \to \mathbb{N}$, and base cost $c_0 \in \mathbb{N}$, define the recurrence at exact powers $n = b^k$:
+\[
+T(0) = c_0, \qquad T(k + 1) = a \cdot T(k) + f(b^{k+1}).
+\]
+Define the non-leaf combine work $\mathrm{treeWork}(k) = \sum_{i=0}^{k-1} a^i f(b^{k-i})$.
+
+\begin{theorem}[Recursion-Tree Expansion]
+For all $k \in \mathbb{N}$,
+\[
+T(k) = a^k c_0 + \sum_{i=0}^{k-1} a^i f(b^{k-i}).
+\]
+In particular, $a^k c_0 \le T(k)$ for all $k$, and $f(b^k) \le T(k)$ for all $k \ge 1$.
+\end{theorem}
+
+\begin{proof}
+By induction on $k$. Shifting the index $i \mapsto i + 1$ shows $\mathrm{treeWork}(k+1) = a \cdot \mathrm{treeWork}(k) + f(b^{k+1})$, from which $T(k+1) = a(a^k c_0 + \mathrm{treeWork}(k)) + f(b^{k+1}) = a^{k+1} c_0 + \mathrm{treeWork}(k+1)$.
+\end{proof}
+
+\section{The Three Cases of the Master Theorem}
+
+\begin{theorem}[Case 1: Leaf-Dominated]
+\leavevmode
+\begin{enumerate}
+\item If $q \cdot f(b^{j+1}) \le p \cdot a \cdot f(b^j)$ for all $j \in \mathbb{N}$ with $p < q$, then for all $k \in \mathbb{N}$,
+\[
+a^k c_0 \le T(k) \quad \text{and} \quad (q - p) \, T(k) \le \bigl((q - p) c_0 + p \, f(1)\bigr) a^k.
+\]
+\item If $f(b^j) \le C r^j$ for all $j \ge 1$ with $r < a$, then for all $k \in \mathbb{N}$,
+\[
+a^k c_0 \le T(k) \quad \text{and} \quad (a - r) \, T(k) \le \bigl((a - r) c_0 + C r\bigr) a^k.
+\]
+\end{enumerate}
+In both forms, $T(b^k) = \Theta(a^k) = \Theta(n^{\log_b a})$.
+\end{theorem}
+
+\begin{proof}
+For (1), induction on $k$ establishes the invariant $(q - p)\,\mathrm{treeWork}(k) + p f(b^k) \le p a^k f(1)$: at $k+1$, combining $(q - p)f(b^{k+1}) + p f(b^{k+1}) = q f(b^{k+1}) \le p a f(b^k)$ allows factoring out $a$. For (2), induction proves the exact telescoping identity $(a - r)\sum_{i=0}^{k-1} a^i r^{k-i} + r^{k+1} = r a^k$.
+\end{proof}
+
+\begin{theorem}[Case 2: Balanced]
+If $c_1 a^j \le f(b^j) \le c_2 a^j$ for all $j \ge 1$, then for all $k \in \mathbb{N}$,
+\[
+a^k (c_0 + c_1 k) \le T(k) \le a^k (c_0 + c_2 k).
+\]
+In particular, if $f(b^j) = c a^j$ for all $j \ge 1$, then $T(k) = a^k (c_0 + c k) = \Theta(a^k \log_b n)$.
+\end{theorem}
+
+\begin{proof}
+Immediate by induction on $k$, since $a \cdot a^k(c_0 + c_i k) + c_i a^{k+1} = a^{k+1}(c_0 + c_i(k+1))$.
+\end{proof}
+
+\begin{theorem}[Case 3: Root-Dominated]
+Suppose $q \cdot a \cdot f(b^j) \le p \cdot f(b^{j+1})$ for all $j \in \mathbb{N}$ with $p < q$, and $c_0 \le C f(1)$. Then for all $k \ge 1$, $f(b^k) \le T(k)$, and for all $k \in \mathbb{N}$,
+\[
+(q - p) \, T(k) \le \bigl((q - p) C + q\bigr) f(b^k).
+\]
+Specializing $q = d \ge 1$, $p = d - 1$, and $C = 1$ yields $f(b^k) \le T(k) \le (d + 1) f(b^k)$ for all $k \ge 1$, i.e., $T(b^k) = \Theta(f(b^k))$.
+\end{theorem}
+
+\begin{proof}
+By induction on $k$, $(q - p)\,\mathrm{treeWork}(k) \le q f(b^k)$, since multiplying the inductive hypothesis by $a$ gives $q a f(b^k) \le p f(b^{k+1})$, and adding $(q - p) f(b^{k+1})$ yields $q f(b^{k+1})$. A second induction shows $a^k f(1) \le f(b^k)$, bounding the leaf contribution $a^k c_0 \le C f(b^k)$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and theorems are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.MasterTheorem}.
+
+\end{document}

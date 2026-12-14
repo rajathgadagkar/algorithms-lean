@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\title{Exponentiation by Squaring: Correctness and $O(\log n)$ Multiplication Bound}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize and verify in pure Lean~4 recursive, tail-recursive (iterative), and modular exponentiation by squaring (Pingala ~200~BCE; Knuth), proving exactness for all natural numbers and an explicit $2\lfloor \log_2 n \rfloor + 2$ upper bound on the number of multiplications.
+\end{abstract}
+
+\section{Algorithms}
+For $a, n, m \in \mathbb{N}$, define by well-founded recursion on $n$ (using $\lfloor n/2 \rfloor < n$ for $n > 0$):
+\begin{align*}
+\mathrm{fastPow}(a, 0) &= 1, & \mathrm{fastPow}(a, n) &= \begin{cases} h^2 & \text{if } 2 \mid n, \\ a \cdot h^2 & \text{otherwise}, \end{cases} \quad h = \mathrm{fastPow}(a, \lfloor n/2 \rfloor), \\
+\mathrm{fastPowAux}(\mathrm{acc}, b, 0) &= \mathrm{acc}, & \mathrm{fastPowAux}(\mathrm{acc}, b, n) &= \mathrm{fastPowAux}(\mathrm{acc}', b^2, \lfloor n/2 \rfloor),
+\end{align*}
+where $\mathrm{acc}' = \mathrm{acc}$ if $2 \mid n$ and $\mathrm{acc} \cdot b$ otherwise, and $\mathrm{fastPowIter}(a, n) = \mathrm{fastPowAux}(1, a, n)$. The modular algorithm $\mathrm{modPow}(a, n, m)$ reduces each product modulo $m$. Let $\mathrm{fastPowMults}(n)$ count multiplications ($1$ for even $n > 0$, $2$ for odd $n$) and $\mathrm{bitLength}(n)$ count binary digits ($\mathrm{bitLength}(0) = 0$, $\mathrm{bitLength}(n) = 1 + \mathrm{bitLength}(\lfloor n/2 \rfloor)$).
+
+\section{Main Theorems}
+
+\begin{theorem}[Correctness of Recursive and Iterative Binary Exponentiation]
+For all $a, n \in \mathbb{N}$,
+\[
+\mathrm{fastPow}(a, n) = a^n \qquad \text{and} \qquad \mathrm{fastPowIter}(a, n) = a^n.
+\]
+\end{theorem}
+
+\begin{proof}
+By well-founded induction on $n$. For $\mathrm{fastPow}$, $a^{2k} = (a^k)^2$ and $a^{2k+1} = a(a^k)^2$ match the parity branches. For $\mathrm{fastPowIter}$, the same induction establishes the loop invariant $\mathrm{fastPowAux}(\mathrm{acc}, b, n) = \mathrm{acc} \cdot b^n$ using $(b^2)^k = b^{2k}$.
+\end{proof}
+
+\begin{theorem}[Correctness of Modular Exponentiation]
+For all $a, n, m \in \mathbb{N}$,
+\[
+\mathrm{modPow}(a, n, m) = a^n \bmod m.
+\]
+\end{theorem}
+
+\begin{proof}
+Well-founded induction on $n$ using $((x \bmod m)(y \bmod m)) \bmod m = (xy) \bmod m$.
+\end{proof}
+
+\begin{theorem}[Logarithmic Multiplication Complexity]
+For all $n \in \mathbb{N}$, $\mathrm{fastPowMults}(n) \le 2 \cdot \mathrm{bitLength}(n)$. Moreover, for every $n \ge 1$,
+\[
+2^{\mathrm{bitLength}(n) - 1} \le n < 2^{\mathrm{bitLength}(n)},
+\]
+so $\mathrm{bitLength}(n) = \lfloor \log_2 n \rfloor + 1$ and $\mathrm{fastPowMults}(n) \le 2 \lfloor \log_2 n \rfloor + 2$.
+\end{theorem}
+
+\begin{proof}
+At each step $n > 0$, $\mathrm{fastPowMults}$ adds at most $2$ while $\mathrm{bitLength}$ adds $1$. The sandwich inequality $2^{\mathrm{bitLength}(n)-1} \le n < 2^{\mathrm{bitLength}(n)}$ follows by well-founded induction on $n$ via $2\lfloor n/2 \rfloor \le n < 2(\lfloor n/2 \rfloor + 1)$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and theorems are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.BinaryExponentiation}.
+
+\end{document}

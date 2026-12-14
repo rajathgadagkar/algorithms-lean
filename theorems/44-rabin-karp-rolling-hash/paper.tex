@@ -1,0 +1,60 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Rabin--Karp String Matching and the Polynomial Rolling Hash Invariant}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the Rabin--Karp string matching algorithm (Karp and Rabin, 1987). We formalize modular polynomial hashing via Horner's rule, prove the algebraic invariant of the $O(1)$ underflow-free rolling hash update across sliding windows, establish zero false negatives, and prove full soundness and completeness of the scan-and-verify algorithm.
+\end{abstract}
+
+\section{Introduction}
+Given a pattern $\mathrm{pat} \in \mathbb{N}^*$ and a text $\mathrm{txt} \in \mathbb{N}^*$, exact string matching asks for all starting indices $i$ where $\mathrm{pat}$ appears contiguously in $\mathrm{txt}$. Karp and Rabin (1987) proposed fingerprinting each length-$m$ window as a polynomial evaluated at a base $B$ modulo $M > 0$. Because shifting a window by one character removes the leading term $c_{\mathrm{out}} B^{m-1}$, shifts by $B$, and adds $c_{\mathrm{in}}$, the window hash updates in $O(1)$ time, while exact equality is verified whenever hashes match.
+
+\section{Definitions}
+\begin{definition}[Polynomial Hash and Rolling Update]
+For $B \in \mathbb{N}$ and $s = [c_0, \dots, c_{k-1}] \in \mathbb{N}^*$, define $\mathrm{polyVal}(B, s) = \sum_{j=0}^{k-1} c_j B^{k-1-j}$ iteratively via Horner's rule, and let $\mathrm{polyHash}(B, M, s)$ perform the same Horner iteration reducing modulo $M$ at each step. Define the rolling hash update
+\[
+\mathrm{rollHash}(B, M, \mathrm{pow}, h, c_{\mathrm{out}}, c_{\mathrm{in}})
+= \Bigl(\bigl((h + M - (c_{\mathrm{out}} \cdot \mathrm{pow}) \bmod M) \bmod M\bigr) \cdot B + c_{\mathrm{in}}\Bigr) \bmod M.
+\]
+\end{definition}
+
+\begin{definition}[Windows and Exact Matches]
+For $s \in \mathbb{N}^*$, let $\mathrm{window}(s, i, m) = (s.\mathrm{drop}\ i).\mathrm{take}\ m$. We write $\mathrm{MatchesAt}(\mathrm{pat}, \mathrm{txt}, i)$ if $i + |\mathrm{pat}| \le |\mathrm{txt}|$ and $\mathrm{window}(\mathrm{txt}, i, |\mathrm{pat}|) = \mathrm{pat}$. The algorithm $\mathrm{rabinKarp}(B, M, \mathrm{pat}, \mathrm{txt})$ returns $[0, \dots, |\mathrm{txt}|]$ when $\mathrm{pat} = []$, $[]$ when $|\mathrm{txt}| < |\mathrm{pat}|$, and otherwise scans windows $i = 0, \dots, |\mathrm{txt}| - m$ using $\mathrm{rollHash}$ with $\mathrm{pow} = B^{m-1} \bmod M$, outputting $i$ whenever both the hash and the window match $\mathrm{pat}$.
+\end{definition}
+
+\section{Rolling Hash Invariant and Correctness}
+\begin{lemma}[Rolling Hash Algebraic Invariant]
+For all $B, c, d \in \mathbb{N}$, $M > 0$, and $w \in \mathbb{N}^*$:
+\[
+\mathrm{rollHash}\bigl(B, M, B^{|w|} \bmod M, \mathrm{polyHash}(B, M, c :: w), c, d\bigr) = \mathrm{polyHash}(B, M, w \mathbin{+\!+} [d]).
+\]
+\end{lemma}
+\begin{proof}
+By induction on $w$, $\mathrm{polyHash}(B, M, s) = \mathrm{polyVal}(B, s) \bmod M$, $\mathrm{polyVal}(B, c :: w) = \mathrm{polyVal}(B, w) + c B^{|w|}$, and $\mathrm{polyVal}(B, w \mathbin{+\!+} [d]) = \mathrm{polyVal}(B, w) \cdot B + d$. Let $r = \mathrm{polyVal}(B, w) \bmod M < M$ and $t = (c B^{|w|}) \bmod M < M$. Then $\mathrm{polyHash}(B, M, c :: w) = (r + t) \bmod M$. If $r + t < M$, then $((r + t) + M - t) \bmod M = (r + M) \bmod M = r$; if $r + t \ge M$, then $(r + t) \bmod M = r + t - M$, so $((r + t - M) + M - t) \bmod M = r$. Multiplying by $B$ and adding $d$ modulo $M$ yields $(\mathrm{polyVal}(B, w) \cdot B + d) \bmod M = \mathrm{polyHash}(B, M, w \mathbin{+\!+} [d])$.
+\end{proof}
+
+\begin{theorem}[Soundness and Completeness of Rabin--Karp]
+For all $B \in \mathbb{N}$, $M > 0$, $\mathrm{pat}, \mathrm{txt} \in \mathbb{N}^*$, and $i \in \mathbb{N}$:
+\[
+i \in \mathrm{rabinKarp}(B, M, \mathrm{pat}, \mathrm{txt}) \iff \mathrm{MatchesAt}(\mathrm{pat}, \mathrm{txt}, i).
+\]
+\end{theorem}
+\begin{proof}
+The cases $\mathrm{pat} = []$ and $|\mathrm{txt}| < |\mathrm{pat}|$ are immediate. Otherwise $m = |\mathrm{pat}| > 0$. For every $i$ with $i + m < |\mathrm{txt}|$, letting $w = \mathrm{window}(\mathrm{txt}, i + 1, m - 1)$ gives $|w| = m - 1$, $\mathrm{window}(\mathrm{txt}, i, m) = \mathrm{txt}[i] :: w$, and $\mathrm{window}(\mathrm{txt}, i + 1, m) = w \mathbin{+\!+} [\mathrm{txt}[i + m]]$. By induction on the remaining steps using Lemma~1, the scan maintains the invariant $h = \mathrm{polyHash}(B, M, \mathrm{window}(\mathrm{txt}, i, m))$. Whenever $i$ is output, exact verification ensures $\mathrm{window}(\mathrm{txt}, i, m) = \mathrm{pat}$; conversely, whenever $\mathrm{window}(\mathrm{txt}, i, m) = \mathrm{pat}$, congruence of $\mathrm{polyHash}$ ensures $h = \mathrm{polyHash}(B, M, \mathrm{pat})$, so $i$ is output.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.RabinKarpRollingHash}, with zero external dependencies and only standard Lean core axioms.
+
+\end{document}

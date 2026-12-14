@@ -1,0 +1,47 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{2D Convex Hull via Andrew's Monotone Chain:\\A Machine-Checked Formalization in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize Andrew's Monotone Chain algorithm (Andrew, 1979; Graham, 1972) for the 2D convex hull over exact integer coordinates in pure Lean 4 with zero external dependencies. We prove the algebraic symmetries of the signed cross-product orientation predicate, exact 2D integer convexity lemmas via Cramer's identity, the strict left-turn convexity invariant of the constructed lower hull, and full envelope containment for all input points.
+\end{abstract}
+
+\section{Historical Background}
+Graham (1972) introduced the first $O(n \log n)$ planar convex-hull algorithm using polar-angle sorting and a stack of left-turning vertices. Andrew (1979) simplified the method by sorting points lexicographically and constructing the lower and upper chains independently using only integer cross-product orientation tests.
+
+\section{Definitions}
+\begin{definition}[Signed Orientation]
+For $a, b, c \in \mathbb{Z}^2$, define
+\[
+  \mathrm{orient}(a, b, c) = (b_x - a_x)(c_y - a_y) - (b_y - a_y)(c_x - a_x).
+\]
+A left-to-right chain $(p_1, \dots, p_k)$ is strictly convex if $p_1 <_{\mathrm{lex}} \dots <_{\mathrm{lex}} p_k$ and $\mathrm{orient}(p_i, p_{i+1}, p_{i+2}) > 0$ for all $1 \le i \le k-2$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Convexity and Envelope Containment of Andrew's Monotone Chain]
+Let $P = [p_1, \dots, p_n] \subset \mathbb{Z}^2$ be strictly sorted lexicographically, and let $H = \mathrm{buildLowerHull}(P)$. Then:
+\begin{enumerate}
+  \item $H$ is a strictly convex left-turning lower chain whose vertices lie in $P$.
+  \item For every consecutive directed edge $(u, v)$ of $H$ and every input point $p \in P$, $\mathrm{orient}(u, v, p) \ge 0$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+We maintain an inductive stack invariant over processed points: the stack forms a strictly left-turning lower chain whose bottom and top are the extreme processed points, and every processed point lies on or above every stack edge. Structural induction on the popping loop uses 2D Cramer-identity convexity transitivity, right-extension, and affine interpolation lemmas to show that popping non-left turns and pushing the next point $p$ preserves the invariant.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean 4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

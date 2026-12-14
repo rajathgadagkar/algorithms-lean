@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Matrix Chain Multiplication: Optimal Parenthesization Dynamic Programming}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the interval dynamic programming algorithm for optimal matrix chain parenthesization (Godbole 1973; Cormen et al.). We formalize binary parenthesization trees, subchain coverage, scalar multiplication cost, the interval DP recurrence, and a constructive witness tree, proving that the DP tree is valid, achieves the exact DP cost, and globally minimizes scalar multiplications over all valid parenthesizations.
+\end{abstract}
+
+\section{Introduction}
+Given a chain of matrices $A_i, A_{i+1}, \dots, A_j$ where matrix $A_k$ has dimensions $\mathrm{dim}(k) \times \mathrm{dim}(k + 1)$, associativity of matrix multiplication allows any full binary parenthesization, yet different parenthesizations can differ dramatically in the number of scalar multiplications. Godbole's (1973) interval dynamic programming recurrence computes the exact minimum cost by decomposing $[i, j]$ across all split points $k \in [i, j - 1]$.
+
+\section{Definitions}
+\begin{definition}[Parenthesization Trees and Cost]
+A parenthesization tree $t \in \mathrm{ParenTree}$ is inductively either $\mathrm{leaf}(i)$ or $\mathrm{node}(l, r)$, with leftmost index $\mathrm{leftIdx}(t)$ and rightmost index $\mathrm{rightIdx}(t)$. We write $\mathrm{Covers}(t, i, j)$ if either $t = \mathrm{leaf}(i)$ with $i = j$, or $t = \mathrm{node}(l, r)$ with $i \le k < j$, $\mathrm{Covers}(l, i, k)$, and $\mathrm{Covers}(r, k + 1, j)$. The scalar multiplication cost is
+\[
+\mathrm{treeCost}(\mathrm{dim}, \mathrm{leaf}(i)) = 0,
+\]
+\[
+\mathrm{treeCost}(\mathrm{dim}, \mathrm{node}(l, r)) = \mathrm{treeCost}(\mathrm{dim}, l) + \mathrm{treeCost}(\mathrm{dim}, r) + \mathrm{dim}(\mathrm{leftIdx}(l)) \cdot \mathrm{dim}(\mathrm{rightIdx}(l) + 1) \cdot \mathrm{dim}(\mathrm{rightIdx}(r) + 1).
+\]
+\end{definition}
+
+\begin{definition}[Interval DP Recurrence and Witness]
+By well-founded recursion on $j - i$, define $\mathrm{mcmCost}(\mathrm{dim}, i, j) = 0$ and $\mathrm{mcmTree}(\mathrm{dim}, i, j) = \mathrm{leaf}(i)$ when $j \le i$, and for $i < j$:
+\[
+\mathrm{mcmCost}(\mathrm{dim}, i, j) = \min_{i \le k < j} \Bigl(\mathrm{mcmCost}(\mathrm{dim}, i, k) + \mathrm{mcmCost}(\mathrm{dim}, k + 1, j) + \mathrm{dim}(i)\,\mathrm{dim}(k + 1)\,\mathrm{dim}(j + 1)\Bigr),
+\]
+with $\mathrm{mcmTree}(\mathrm{dim}, i, j)$ selecting a split tree $\mathrm{node}(\mathrm{mcmTree}(\mathrm{dim}, i, k), \mathrm{mcmTree}(\mathrm{dim}, k + 1, j))$ of minimum $\mathrm{treeCost}$.
+\end{definition}
+
+\section{Correctness and Global Optimality}
+\begin{theorem}[Witness Validity and Exact Cost]
+For every $\mathrm{dim} : \mathbb{N} \to \mathbb{N}$ and all $i \le j$:
+\begin{enumerate}
+    \item $\mathrm{Covers}(\mathrm{mcmTree}(\mathrm{dim}, i, j), i, j)$;
+    \item $\mathrm{treeCost}(\mathrm{dim}, \mathrm{mcmTree}(\mathrm{dim}, i, j)) = \mathrm{mcmCost}(\mathrm{dim}, i, j)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+By strong induction on $d = j - i$. When $i = j$, $\mathrm{leaf}(i)$ covers $[i, i]$ with cost $0$. When $i < j$, for every split $k \in [i, j - 1]$, the induction hypotheses yield valid subtrees covering $[i, k]$ and $[k + 1, j]$ with costs $\mathrm{mcmCost}(\mathrm{dim}, i, k)$ and $\mathrm{mcmCost}(\mathrm{dim}, k + 1, j)$, and endpoint invariants $\mathrm{leftIdx} = i$, $\mathrm{rightIdx} = k$, $\mathrm{rightIdx} = j$ give root cost $\mathrm{dim}(i)\,\mathrm{dim}(k + 1)\,\mathrm{dim}(j + 1)$. Choosing the minimum-cost split tree preserves coverage and matches $\mathrm{mcmCost}(\mathrm{dim}, i, j)$.
+\end{proof}
+
+\begin{theorem}[Global Optimality]
+For every $\mathrm{dim} : \mathbb{N} \to \mathbb{N}$ and every parenthesization tree $t$ with $\mathrm{Covers}(t, i, j)$:
+\[
+\mathrm{mcmCost}(\mathrm{dim}, i, j) \le \mathrm{treeCost}(\mathrm{dim}, t).
+\]
+\end{theorem}
+\begin{proof}
+By structural induction on $\mathrm{Covers}(t, i, j)$. For $t = \mathrm{leaf}(i)$, both sides are $0$. For $t = \mathrm{node}(l, r)$ with split $i \le k < j$, the induction hypotheses give $\mathrm{mcmCost}(\mathrm{dim}, i, k) \le \mathrm{treeCost}(\mathrm{dim}, l)$ and $\mathrm{mcmCost}(\mathrm{dim}, k + 1, j) \le \mathrm{treeCost}(\mathrm{dim}, r)$. Since $\mathrm{mcmCost}(\mathrm{dim}, i, j)$ is the minimum over all splits in $[i, j - 1]$, it is bounded above by the split at $k$, which is at most $\mathrm{treeCost}(\mathrm{dim}, \mathrm{node}(l, r))$.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.MatrixChainMultiplication}, with zero external dependencies and only standard core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}
