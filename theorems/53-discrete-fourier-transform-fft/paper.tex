@@ -1,0 +1,58 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Cooley--Tukey Fast Fourier Transform (FFT / NTT):\\Butterfly Equivalence and Cyclic Convolution in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize the radix-2 Cooley--Tukey Fast Fourier Transform (Cooley and Tukey, 1965) over exact modular integer arithmetic $\mathbb{Z}/m\mathbb{Z}$ (the Number Theoretic Transform) in pure Lean 4 with zero external dependencies. We prove that the recursive even/odd butterfly algorithm agrees entrywise modulo $m$ with the naive Discrete Fourier Transform for every principal $2^k$-th root of unity, and we prove the Cyclic Convolution Theorem for both the DFT and the Cooley--Tukey FFT.
+\end{abstract}
+
+\section{Historical Background}
+J. W. Cooley and J. W. Tukey (1965) introduced the modern radix-2 divide-and-conquer FFT, reducing the complexity of computing a length-$N$ Discrete Fourier Transform from $O(N^2)$ to $O(N \log N)$. Working over $\mathbb{Z}/m\mathbb{Z}$ with a principal $2^k$-th root of unity yields the Number Theoretic Transform, enabling exact algebraic convolution without rounding error.
+
+\section{Definitions}
+\begin{definition}[Principal Root, DFT, Radix-2 FFT, and Cyclic Convolution]
+Fix $m \in \mathbb{Z}$ and write $a \equiv b \pmod m$ for $m \mid (a - b)$. Call $\omega \in \mathbb{Z}$ a principal $2^k$-th root of unity if $\omega \equiv 1 \pmod m$ for $k = 0$ and $\omega^{2^{k-1}} \equiv -1 \pmod m$ for $k \ge 1$. Define
+\[
+  \mathrm{dft}_N(\omega, a)[j] = \sum_{i=0}^{N-1} a[i]\,\omega^{ij}, \qquad
+  (a * b)[r] = \sum_{i=0}^{N-1} a[i]\,b[(r + N - i) \bmod N],
+\]
+and define $\mathrm{fft}_{k+1}(\omega, a)$ recursively from $E = \mathrm{fft}_k(\omega^2, a_{\mathrm{even}})$ and $O = \mathrm{fft}_k(\omega^2, a_{\mathrm{odd}})$ by the butterfly $E[j] + \omega^j O[j]$ for $j < 2^k$ and $E[j - 2^k] - \omega^{j - 2^k} O[j - 2^k]$ for $2^k \le j < 2^{k+1}$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Cooley--Tukey Butterfly Equivalence]
+For every $k \in \mathbb{N}$, every principal $2^k$-th root of unity $\omega$ modulo $m$, every vector $a$, and every $j < 2^k$,
+\[
+  \mathrm{fft}_k(\omega, a)[j] \equiv \mathrm{dft}_{2^k}(\omega, a)[j] \pmod m.
+\]
+\end{theorem}
+
+\begin{theorem}[Cyclic Convolution Theorem]
+If $\omega^N \equiv 1 \pmod m$, then for all vectors $a, b$ and every frequency $j$,
+\[
+  \mathrm{dft}_N(\omega, a * b)[j] \equiv \mathrm{dft}_N(\omega, a)[j] \cdot \mathrm{dft}_N(\omega, b)[j] \pmod m.
+\]
+Consequently, for any principal $2^k$-th root of unity $\omega$ and $j < 2^k$,
+\[
+  \mathrm{fft}_k(\omega, a * b)[j] \equiv \mathrm{fft}_k(\omega, a)[j] \cdot \mathrm{fft}_k(\omega, b)[j] \pmod m.
+\]
+\end{theorem}
+\begin{proof}
+Butterfly equivalence proceeds by induction on $k$, splitting $\mathrm{dft}_{2^{k+1}}$ into even and odd indices and applying $\omega^{2^k} \equiv -1$ and $(\omega^2)^{2^k} \equiv 1 \pmod m$. Cyclic convolution exchanges summation order and shifts the inner index modulo $N$ using $\omega^N \equiv 1 \pmod m$.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only constructive core axioms (\texttt{propext}, \texttt{Quot.sound}) are used.
+
+\end{document}

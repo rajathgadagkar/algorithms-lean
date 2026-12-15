@@ -1,0 +1,68 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Metric TSP 2-Approximation via MST Doubling and Shortcutting\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the Rosenkrantz--Stearns--Lewis (1977) 2-approximation algorithm for the Metric Traveling Salesman Problem. We verify the MST lower bound on optimal Hamiltonian tours, the exact doubling identity for Eulerian DFS walks of rooted spanning trees, the triangle-inequality shortcutting bound via list subsequences, and the resulting 2-approximation guarantee.
+\end{abstract}
+
+\section{Introduction}
+Given a finite metric space $(V, d)$ on $n$ vertices, the Metric Traveling Salesman Problem asks for a Hamiltonian cycle of minimum total weight. The classic double-tree algorithm computes a Minimum Spanning Tree (MST) $T$, traverses $T$ via an Eulerian depth-first walk, and shortcuts repeated vertices in order of first visit.
+
+\section{Formal Model}
+A \emph{finite metric space} on $\mathrm{Fin}\,n$ consists of a distance function $d : \mathrm{Fin}\,n \to \mathrm{Fin}\,n \to \mathbb{N}$ satisfying $d(u,u) = 0$, $d(u,v) = d(v,u)$, and $d(u,w) \le d(u,v) + d(v,w)$. For a walk $w$, $\mathrm{walkWeight}(w)$ sums consecutive edge distances; for a non-empty list $t = u :: \mathrm{rest}$, $\mathrm{tourWeight}(t) = \mathrm{walkWeight}(t \,\mathbin{+\!\!+}\, [u])$. A \emph{Hamiltonian tour} is a non-empty duplicate-free list covering every vertex in $\mathrm{Fin}\,n$. Rooted trees are represented inductively as $\mathrm{node}(r, cs)$, with preorder vertex list $\mathrm{treeVertices}(T)$ and edge-weight sum $\mathrm{treeWeight}(T)$.
+
+\section{Main Results}
+
+\begin{lemma}[MST Lower Bound]
+For any MST $T$ and any Hamiltonian tour $\mathrm{optTour}$,
+\[
+  \mathrm{treeWeight}(T) \le \mathrm{tourWeight}(\mathrm{optTour}).
+\]
+\end{lemma}
+\begin{proof}
+Converting $\mathrm{optTour}$ into a path-shaped rooted tree deletes its closing edge while preserving all vertices without duplicates. Hence it is a spanning tree of weight $\mathrm{walkWeight}(\mathrm{optTour}) \le \mathrm{tourWeight}(\mathrm{optTour})$, and MST minimality yields the bound.
+\end{proof}
+
+\begin{lemma}[Tree Doubling Bound]
+For every rooted tree $T$, the Eulerian DFS walk $\mathrm{eulerTour}(T)$ starts and ends at $T.\mathrm{root}$, visits the exact vertex set of $T$, and satisfies
+\[
+  \mathrm{walkWeight}(\mathrm{eulerTour}(T)) = 2 \cdot \mathrm{treeWeight}(T).
+\]
+\end{lemma}
+\begin{proof}
+By well-founded induction on $\mathrm{sizeOf}(T)$, each edge $(r, c.\mathrm{root})$ is traversed once downward and once upward, and symmetry gives $d(c.\mathrm{root}, r) = d(r, c.\mathrm{root})$.
+\end{proof}
+
+\begin{lemma}[Triangle-Inequality Shortcutting]
+If $s$ is a subsequence of $w$, then $\mathrm{walkWeight}(s) \le \mathrm{walkWeight}(w)$. Consequently, for every non-empty closed walk $w$,
+\[
+  \mathrm{tourWeight}(\mathrm{shortcut}(w)) \le \mathrm{walkWeight}(w).
+\]
+\end{lemma}
+\begin{proof}
+By induction on the subsequence relation using the triangle inequality $d(u,v) \le d(u,a) + d(a,v)$ whenever an intermediate vertex $a$ is skipped. Since $\mathrm{shortcut}(w)$ is a subsequence of $w$ beginning at $r = w.\mathrm{head}$, appending $r$ yields a subsequence of $w \,\mathbin{+\!\!+}\, [r]$, whose walk weight equals $\mathrm{walkWeight}(w) + d(r,r) = \mathrm{walkWeight}(w)$.
+\end{proof}
+
+\begin{theorem}[Metric TSP 2-Approximation]
+For any MST $T$ and any Hamiltonian tour $\mathrm{optTour}$, $\mathrm{tspApprox}(T) = \mathrm{shortcut}(\mathrm{eulerTour}(T))$ is a valid Hamiltonian tour satisfying
+\[
+  \mathrm{tourWeight}(\mathrm{tspApprox}(T)) \le 2 \cdot \mathrm{tourWeight}(\mathrm{optTour}).
+\]
+\end{theorem}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on standard Lean axioms (\texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice}).
+
+\end{document}

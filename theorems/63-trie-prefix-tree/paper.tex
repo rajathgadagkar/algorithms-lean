@@ -1,0 +1,59 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Trie (Prefix Tree): Exact Dictionary Semantics and Prefix Characterization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a pure Lean~4 formalization of tries (prefix trees; de la Briandais 1959, Fredkin 1960) over an arbitrary alphabet $\alpha$ with decidable equality. We verify exact dictionary semantics for $\mathrm{insert}$ and pruning $\mathrm{delete}$, prove that the pruned well-formedness invariant $\mathrm{Pruned}$ is preserved by $\mathrm{empty}$, $\mathrm{insert}$, and $\mathrm{delete}$, and establish the exact prefix characterization $\mathrm{hasPrefix}(p, t) = \mathrm{true} \iff \exists s,\, \mathrm{member}(t, p \mathbin{+\!+} s) = \mathrm{true}$.
+\end{abstract}
+
+\section{Definitions}
+Let $\alpha$ be a type with decidable equality. A trie is an element of the inductive type
+\[
+\mathrm{Trie}(\alpha) ::= \mathsf{node}(\mathit{isEnd} : \mathrm{Bool},\; \mathit{children} : \mathrm{List}(\alpha \times \mathrm{Trie}(\alpha))).
+\]
+The empty trie is $\mathrm{empty} = \mathsf{node}(\mathsf{false}, [])$, and $\mathrm{isEmpty}(t)$ returns $\mathsf{true}$ iff $t = \mathsf{node}(\mathsf{false}, [])$. Lookup $\mathrm{member}(t, u)$, insertion $\mathrm{insert}(w, t)$, pruning deletion $\mathrm{delete}(w, t)$ (which removes any child subtrie that becomes empty), and prefix testing $\mathrm{hasPrefix}(p, t)$ (with base case $\mathrm{hasPrefix}([], t) = \neg\mathrm{isEmpty}(t)$) are defined by structural recursion on the query word.
+
+\begin{definition}[Pruned Invariant]
+A trie $t = \mathsf{node}(\mathit{isEnd}, \mathit{cs})$ satisfies $\mathrm{Pruned}(t)$ if for every pair $(k, c) \in \mathit{cs}$, both $\mathrm{isEmpty}(c) = \mathsf{false}$ and $\mathrm{Pruned}(c)$ hold.
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{theorem}[Exact Dictionary Semantics]
+For all $w, u \in \mathrm{List}(\alpha)$ and $t : \mathrm{Trie}(\alpha)$:
+\begin{enumerate}
+\item $\mathrm{member}(\mathrm{insert}(w, t), u) = \mathsf{true} \iff u = w \lor \mathrm{member}(t, u) = \mathsf{true}$.
+\item $\mathrm{member}(\mathrm{delete}(w, t), u) = \mathsf{true} \iff u \neq w \land \mathrm{member}(t, u) = \mathsf{true}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Both parts follow by induction on $w$ using the child-map equations $\mathrm{lookupChild}(a, \mathrm{setChild}(c, t', \mathit{cs})) = (\text{if } a = c \text{ then } \mathsf{some}\,t' \text{ else } \mathrm{lookupChild}(a, \mathit{cs}))$ and $\mathrm{lookupChild}(a, \mathrm{removeChild}(c, \mathit{cs})) = (\text{if } a = c \text{ then } \mathsf{none} \text{ else } \mathrm{lookupChild}(a, \mathit{cs}))$. When $\mathrm{delete}$ removes an empty child $c'$, $\mathrm{isEmpty}(c') = \mathsf{true}$ implies $\mathrm{member}(c', u') = \mathsf{false}$ for all $u'$.
+\end{proof}
+
+\begin{theorem}[Pruned Preservation and Exact Prefix Characterization]
+The predicate $\mathrm{Pruned}$ holds for $\mathrm{empty}$ and is preserved by $\mathrm{insert}$ and $\mathrm{delete}$. Moreover, for every trie $t$ satisfying $\mathrm{Pruned}(t)$ and every prefix $p \in \mathrm{List}(\alpha)$,
+\[
+\mathrm{hasPrefix}(p, t) = \mathsf{true} \iff \exists s \in \mathrm{List}(\alpha),\; \mathrm{member}(t, p \mathbin{+\!+} s) = \mathsf{true}.
+\]
+\end{theorem}
+
+\begin{proof}
+Preservation of $\mathrm{Pruned}$ follows by induction on $w$, noting that $\mathrm{isEmpty}(\mathrm{insert}(w, t)) = \mathsf{false}$ for all $w$ and $t$, and that $\mathrm{delete}$ removes any child that becomes empty. For the prefix characterization, structural induction on $\mathrm{Pruned}(t)$ first shows that every non-empty pruned trie contains at least one word (either $[]$ if $\mathit{isEnd} = \mathsf{true}$, or $k :: s$ via its first child). Induction on $p$ then concludes the equivalence.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.TriePrefixTree}.
+
+\end{document}

@@ -1,0 +1,82 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Fenwick Tree (Binary Indexed Tree): Prefix-Sum and Point-Update Correctness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a pure Lean~4 formalization of Peter Fenwick's Binary Indexed Tree (1994). Using an elementary arithmetic characterization of the lowest set bit $\mathrm{lsb}(n)$ and trailing-zero count $\mathrm{tz}(n)$, we prove exactness of $\mathrm{prefixQuery}$, show that $\mathrm{pointAdd}$ visits precisely the indices $j \in [\mathit{idx}, n]$ whose dyadic interval $(j - \mathrm{lsb}(j), j]$ contains $\mathit{idx}$ and thus preserves the Fenwick invariant, and establish the $O(\log n)$ step bound $\le \mathrm{bitLength}(n) + 1$ for both operations.
+\end{abstract}
+
+\section{Definitions}
+For $n \in \mathbb{N}$, define the lowest set bit $\mathrm{lsb}(0) = 0$, $\mathrm{lsb}(2k+1) = 1$, $\mathrm{lsb}(2k) = 2\cdot\mathrm{lsb}(k)$, and the trailing-zero count $\mathrm{tz}(n)$ so that $\mathrm{lsb}(n) = 2^{\mathrm{tz}(n)}$ for $n > 0$. Let $\mathrm{bitLength}(n)$ be the binary bit-length ($\mathrm{bitLength}(0) = 0$, $\mathrm{bitLength}(n) = \mathrm{bitLength}(\lfloor n/2 \rfloor) + 1$ for $n > 0$).
+
+\begin{definition}[Fenwick Invariant]
+For a 1-indexed array $a : \mathbb{N} \to \mathbb{Z}$, let $\mathrm{prefixSum}(a, k) = \sum_{j=1}^k a(j)$ and $\mathrm{rangeSum}(a, \ell, r) = \mathrm{prefixSum}(a, r) - \mathrm{prefixSum}(a, \ell)$. A table $\mathit{bit} : \mathbb{N} \to \mathbb{Z}$ satisfies $\mathrm{IsFenwick}(n, a, \mathit{bit})$ if for all $1 \le i \le n$,
+\[
+\mathit{bit}(i) = \mathrm{rangeSum}(a,\, i - \mathrm{lsb}(i),\, i).
+\]
+\end{definition}
+
+The query $\mathrm{prefixQuery}(\mathit{bit}, i)$ sums $\mathit{bit}(i)$ while stepping $i \mapsto i - \mathrm{lsb}(i)$ until $i = 0$. The update $\mathrm{pointAdd}(\mathit{bit}, n, k, \delta)$ adds $\delta$ to $\mathit{bit}(k)$ while stepping $k \mapsto k + \mathrm{lsb}(k)$ as long as $1 \le k \le n$.
+
+\section{Main Theorems}
+
+\begin{theorem}[Prefix-Query Exactness]
+If $\mathrm{IsFenwick}(n, a, \mathit{bit})$, then for all $i \le n$,
+\[
+\mathrm{prefixQuery}(\mathit{bit}, i) = \mathrm{prefixSum}(a, i).
+\]
+\end{theorem}
+
+\begin{proof}
+By strong induction on $i$. For $i = 0$ both sides are $0$. For $i > 0$, since $0 < \mathrm{lsb}(i) \le i$, the inductive hypothesis gives $\mathrm{prefixQuery}(\mathit{bit}, i - \mathrm{lsb}(i)) = \mathrm{prefixSum}(a, i - \mathrm{lsb}(i))$, which telescopes with $\mathit{bit}(i) = \mathrm{prefixSum}(a, i) - \mathrm{prefixSum}(a, i - \mathrm{lsb}(i))$.
+\end{proof}
+
+\begin{lemma}[Update Trajectory Characterization]
+Write $\mathrm{Covers}(j, \mathit{idx}) \iff j - \mathrm{lsb}(j) < \mathit{idx} \le j$. For all $1 \le k < j$,
+\[
+\mathrm{Covers}(j, k) \iff \mathrm{Covers}(j, k + \mathrm{lsb}(k)).
+\]
+\end{lemma}
+
+\begin{proof}
+$(\Rightarrow)$ If $j - \mathrm{lsb}(j) < k < j$, then $\mathrm{tz}(k) < \mathrm{tz}(j)$: otherwise $\mathrm{lsb}(j) \mid \mathrm{lsb}(k) \mid k$, making $k$ a multiple of $\mathrm{lsb}(j)$ strictly between $j - \mathrm{lsb}(j)$ and $j$, impossible. Hence $2\cdot\mathrm{lsb}(k) \mid \mathrm{lsb}(j) \mid j$. Since $2\cdot\mathrm{lsb}(k) \mid k + \mathrm{lsb}(k)$ and $k < j$, we get $k + \mathrm{lsb}(k) \le j$.
+$(\Leftarrow)$ If $j - \mathrm{lsb}(j) < k + \mathrm{lsb}(k) \le j$, then $\mathrm{tz}(k) + 1 \le \mathrm{tz}(k + \mathrm{lsb}(k)) \le \mathrm{tz}(j)$, so $2\cdot\mathrm{lsb}(k) \mid \mathrm{lsb}(j) \mid j - \mathrm{lsb}(j)$. Since both $j - \mathrm{lsb}(j)$ and $k + \mathrm{lsb}(k)$ are multiples of $2\cdot\mathrm{lsb}(k)$, $j - \mathrm{lsb}(j) + 2\cdot\mathrm{lsb}(k) \le k + \mathrm{lsb}(k)$, giving $j - \mathrm{lsb}(j) < k$.
+\end{proof}
+
+\begin{theorem}[Point-Update Invariance]
+If $\mathrm{IsFenwick}(n, a, \mathit{bit})$, then for all $\mathit{idx} \in \mathbb{N}$ and $\delta \in \mathbb{Z}$,
+\[
+\mathrm{IsFenwick}(n,\, \mathrm{arrayAdd}(a, \mathit{idx}, \delta),\, \mathrm{pointAdd}(\mathit{bit}, n, \mathit{idx}, \delta)).
+\]
+\end{theorem}
+
+\begin{proof}
+By strong induction on $n + 1 - k$ using the trajectory lemma, $\mathrm{pointAdd}(\mathit{bit}, n, k, \delta)(j)$ adds $\delta$ to $\mathit{bit}(j)$ iff $1 \le k$ and $\mathrm{Covers}(j, k)$ (for all $j \le n$). This matches the exact change in $\mathrm{rangeSum}(a, j - \mathrm{lsb}(j), j)$ under $\mathrm{arrayAdd}(a, \mathit{idx}, \delta)$.
+\end{proof}
+
+\begin{theorem}[Logarithmic Step Bounds]
+For all $i \le n$ and all $k \in \mathbb{N}$,
+\[
+\mathrm{prefixQuerySteps}(i) \le \mathrm{bitLength}(n) + 1 \quad\text{and}\quad \mathrm{pointAddSteps}(n, k) \le \mathrm{bitLength}(n) + 1.
+\]
+\end{theorem}
+
+\begin{proof}
+Each step of $\mathrm{prefixQuery}$ reduces $\mathrm{popcount}(i)$ by $1$, so $\mathrm{prefixQuerySteps}(i) = \mathrm{popcount}(i) \le \mathrm{bitLength}(i) \le \mathrm{bitLength}(n)$. Each step of $\mathrm{pointAdd}$ strictly increases $\mathrm{tz}(k)$ while maintaining $2^{\mathrm{tz}(k)} \le k \le n < 2^{\mathrm{bitLength}(n)}$, i.e.\ $\mathrm{tz}(k) < \mathrm{bitLength}(n)$, bounding the step count by $\mathrm{bitLength}(n) - \mathrm{tz}(k) \le \mathrm{bitLength}(n)$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.FenwickTree}.
+
+\end{document}

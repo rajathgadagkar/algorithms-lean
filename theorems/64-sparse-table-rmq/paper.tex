@@ -1,0 +1,73 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Sparse Table Range Minimum Query (RMQ): Idempotent $O(1)$ Overlap Correctness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a pure Lean~4 formalization of the Sparse Table data structure for static Range Minimum Queries (Bender and Farach-Colton 2000). We prove the exact power-of-two interval specification of the Sparse Table recurrence $\mathrm{st}(a, k, i)$, establish the overlap coverage lemma for $k = \lfloor \log_2(r - l + 1) \rfloor$, and verify that the $O(1)$ overlapping two-block query $\mathrm{rmq}(a, l, r)$ equals $\min_{l \le j \le r} a(j)$ for all $l \le r$.
+\end{abstract}
+
+\section{Definitions}
+Given an array $a : \mathbb{N} \to \mathbb{N}$ and indices $l \le r$, define $\mathrm{rangeMin}(a, l, r) = \min_{l \le j \le r} a(j)$ via $\mathrm{rangeMinLen}(a, l, r - l)$.
+
+\begin{definition}[Sparse Table and $O(1)$ RMQ]
+The Sparse Table $\mathrm{st}(a, k, i)$ is defined by recursion on $k \in \mathbb{N}$:
+\[
+\mathrm{st}(a, 0, i) = a(i), \qquad \mathrm{st}(a, k+1, i) = \min\!\big(\mathrm{st}(a, k, i),\; \mathrm{st}(a, k, i + 2^k)\big).
+\]
+Let $\mathrm{log2Floor}(n)$ satisfy $\mathrm{log2Floor}(n) = 0$ for $n \le 1$ and $\mathrm{log2Floor}(n) = \mathrm{log2Floor}(\lfloor n/2 \rfloor) + 1$ for $n \ge 2$. The $O(1)$ RMQ query is
+\[
+\mathrm{rmq}(a, l, r) = \min\!\big(\mathrm{st}(a, k, l),\; \mathrm{st}(a, k, r + 1 - 2^k)\big), \qquad k = \mathrm{log2Floor}(r - l + 1).
+\]
+\end{definition}
+
+\section{Main Theorems}
+
+\begin{lemma}[Idempotent Overlap Union]
+For any $l_1 \le r_1$ and $l_2 \le r_2$ with $l_1 \le l_2 \le r_1 + 1$ and $r_1 \le r_2$,
+\[
+\min\!\big(\mathrm{rangeMin}(a, l_1, r_1),\; \mathrm{rangeMin}(a, l_2, r_2)\big) = \mathrm{rangeMin}(a, l_1, r_2).
+\]
+\end{lemma}
+
+\begin{proof}
+By antisymmetry of $\le$, using that $\mathrm{rangeMin}(a, l, r)$ is a lower bound on $\{a(j) : l \le j \le r\}$ attained at some witness $j \in [l, r]$. Any witness $j \in [l_1, r_2]$ lies in $[l_1, r_1]$ or $[l_2, r_2]$ since $l_2 \le r_1 + 1$; conversely, witnesses from $[l_1, r_1]$ and $[l_2, r_2]$ both lie in $[l_1, r_2]$.
+\end{proof}
+
+\begin{theorem}[Sparse Table Specification]
+For all $k, i \in \mathbb{N}$,
+\[
+\mathrm{st}(a, k, i) = \mathrm{rangeMin}(a,\, i,\, i + 2^k - 1).
+\]
+\end{theorem}
+
+\begin{proof}
+By induction on $k$. The base case $k = 0$ is $\mathrm{rangeMin}(a, i, i) = a(i)$. For $k + 1$, the inductive hypothesis gives $\mathrm{st}(a, k, i) = \mathrm{rangeMin}(a, i, i + 2^k - 1)$ and $\mathrm{st}(a, k, i + 2^k) = \mathrm{rangeMin}(a, i + 2^k, i + 2^{k+1} - 1)$, which combine by the overlap union lemma.
+\end{proof}
+
+\begin{theorem}[Overlap Coverage and Exact $O(1)$ RMQ Correctness]
+For all $l \le r$ and $k = \mathrm{log2Floor}(r - l + 1)$:
+\begin{enumerate}
+\item $l + 2^k \ge r + 1 - 2^k$ and $r + 1 - 2^k \ge l$.
+\item $\mathrm{rmq}(a, l, r) = \mathrm{rangeMin}(a, l, r)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Strong induction on $n \ge 1$ shows $2^{\mathrm{log2Floor}(n)} \le n < 2^{\mathrm{log2Floor}(n)+1}$. Taking $n = r - l + 1$ gives $2^k \le r - l + 1 < 2\cdot 2^k$, yielding (1) immediately. Rewriting both Sparse Table calls via the specification theorem gives $\min(\mathrm{rangeMin}(a, l, l + 2^k - 1), \mathrm{rangeMin}(a, r + 1 - 2^k, r))$, which equals $\mathrm{rangeMin}(a, l, r)$ by the overlap union lemma.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.SparseTableRMQ}.
+
+\end{document}

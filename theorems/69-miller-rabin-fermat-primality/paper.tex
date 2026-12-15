@@ -1,0 +1,60 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Fermat's Little Theorem and Miller--Rabin Strong Pseudoprime Soundness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of Euclid's Lemma, Fermat's Little Theorem (1640), the characterization of square roots of unity modulo a prime, and the soundness (zero false negatives) of the Miller--Rabin primality test (Miller 1976; Rabin 1980). Starting from first principles with no external libraries, we prove Bézout's identity via the extended Euclidean algorithm, derive Fermat's Little Theorem via Freshman's Dream, and establish that any failing base certifies compositeness.
+\end{abstract}
+
+\section{Introduction}
+The Miller--Rabin test is the standard practical primality test in computational number theory and cryptography. Given $n \ge 2$ with $n - 1 = 2^s d$ and a base $a$ with $n \nmid a$, the test checks whether $a^d \equiv 1 \pmod{n}$ or $a^{2^r d} \equiv n - 1 \pmod{n}$ for some $0 \le r < s$. Its one-sided soundness guarantees that no prime ever fails the test, so every failing base is an unconditional witness of compositeness.
+
+\section{Foundations: Euclid's Lemma and Fermat's Little Theorem}
+\begin{definition}[Primality and Miller--Rabin Condition]
+An integer $p \in \mathbb{N}$ is \emph{prime} ($\mathrm{IsPrime}(p)$) if $p \ge 2$ and every divisor $d \mid p$ satisfies $d = 1$ or $d = p$. For $n - 1 = 2^s d$, we write $\mathrm{MillerRabinPasses}(n, s, d, a)$ if $a^d \bmod n = 1$ or $\exists r < s,\; a^{2^r d} \bmod n = n - 1$.
+\end{definition}
+
+\begin{lemma}[Euclid's Lemma]
+If $p$ is prime and $p \mid ab$, then $p \mid a$ or $p \mid b$.
+\end{lemma}
+\begin{proof}
+The extended Euclidean algorithm $\mathrm{egcd}(p, a)$ yields integers $x, y \in \mathbb{Z}$ with $xp + ya = \gcd(p, a)$. If $p \nmid a$, primality forces $\gcd(p, a) = 1$; multiplying by $b$ yields $b = p(xb) + y(ab)$, which is divisible by $p$.
+\end{proof}
+
+\begin{theorem}[Fermat's Little Theorem]
+If $p$ is prime and $p \nmid a$, then $a^{p-1} \bmod p = 1$.
+\end{theorem}
+\begin{proof}
+From $(k+1)\binom{p}{k+1} = p\binom{p-1}{k}$ and Euclid's Lemma, $p \mid \binom{p}{k}$ for all $0 < k < p$. Expanding $(a+1)^p = \sum_{k=0}^p \binom{p}{k} a^k$ yields $(a+1)^p \equiv a^p + 1 \pmod{p}$. Induction on $a$ gives $a^p \equiv a \pmod{p}$, whence $p \mid a(a^{p-1} - 1)$. Since $p \nmid a$, Euclid's Lemma gives $p \mid (a^{p-1} - 1)$, i.e., $a^{p-1} \bmod p = 1$.
+\end{proof}
+
+\section{Square Roots of Unity and Miller--Rabin Soundness}
+\begin{lemma}[Square Roots of Unity Modulo a Prime]
+If $p$ is prime and $x^2 \bmod p = 1 \bmod p$, then $x \bmod p = 1 \bmod p$ or $x \bmod p = p - 1$.
+\end{lemma}
+\begin{proof}
+Let $r = x \bmod p < p$. Then $r > 0$ and $p \mid (r^2 - 1) = (r - 1)(r + 1)$. By Euclid's Lemma, $p \mid (r - 1)$ (forcing $r = 1$) or $p \mid (r + 1)$ (forcing $r = p - 1$).
+\end{proof}
+
+\begin{theorem}[Miller--Rabin Soundness and Compositeness Certification]
+Let $p$ be prime with $p - 1 = 2^s d$, and let $a \in \mathbb{N}$ satisfy $p \nmid a$. Then $\mathrm{MillerRabinPasses}(p, s, d, a)$ holds. Equivalently, if $p - 1 = 2^s d$, $p \nmid a$, and $\neg\,\mathrm{MillerRabinPasses}(p, s, d, a)$, then $p$ is not prime.
+\end{theorem}
+\begin{proof}
+By Fermat's Little Theorem, $a^{2^s d} \bmod p = a^{p-1} \bmod p = 1$. We show by induction on $s$ that $a^{2^s d} \bmod p = 1$ implies $\mathrm{MillerRabinPasses}(p, s, d, a)$. For $s = 0$, $a^d \bmod p = 1$. For $s + 1$, writing $a^{2^{s+1} d} = (a^{2^s d})^2$, Lemma~2 yields $a^{2^s d} \bmod p = p - 1$ (giving $r = s < s + 1$) or $a^{2^s d} \bmod p = 1$ (to which the induction hypothesis applies).
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.MillerRabinFermat}, with zero external dependencies and only standard Lean core axioms.
+
+\end{document}

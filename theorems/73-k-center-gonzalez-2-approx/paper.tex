@@ -1,0 +1,55 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Metric $k$-Center 2-Approximation via Gonzalez's Farthest-First Traversal\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of Gonzalez's (1985) farthest-first traversal algorithm for the Metric $k$-Center problem. We verify the greedy separation invariant, the finite pigeonhole principle on $\mathrm{Fin}$, and the tight 2-approximation guarantee against every center set of size at most $k$.
+\end{abstract}
+
+\section{Introduction}
+In the Metric $k$-Center problem, we are given a non-empty finite metric space $(V, d)$ and an integer $k \ge 1$, and seek a subset $C \subseteq V$ of size at most $k$ minimizing the covering radius $\mathrm{radius}(C) = \max_{v \in V} \min_{c \in C} d(v, c)$. Gonzalez's farthest-first traversal starts from an arbitrary $c_0 \in V$ and repeatedly adds a point maximizing its distance to the currently chosen centers.
+
+\section{Formal Model}
+A finite metric space on $\mathrm{Fin}\,n$ ($n > 0$) has a symmetric distance $d : \mathrm{Fin}\,n \to \mathrm{Fin}\,n \to \mathbb{N}$ satisfying $d(u, u) = 0$ and the triangle inequality. For a non-empty center list $C$, $\mathrm{distToSet}(v, C) = \min_{c \in C} d(v, c)$, $\mathrm{farthestPoint}(C)$ maximizes $\mathrm{distToSet}(v, C)$ over $\mathrm{Fin}\,n$, and $\mathrm{radius}(C) = \mathrm{distToSet}(\mathrm{farthestPoint}(C), C)$. A list $L$ satisfies $\mathrm{PairwiseSep}(r, L)$ if $d(L[i], L[j]) \ge r$ for all $i < j < |L|$.
+
+\section{Main Results}
+
+\begin{lemma}[Separation Invariant]
+For any $k \ge 1$ and initial center $c_0$, let $C = \mathrm{gonzalez}(c_0, k)$ and $u = \mathrm{farthestPoint}(C)$. Then $|u :: C| = k + 1$ and $\mathrm{PairwiseSep}(\mathrm{radius}(C), u :: C)$.
+\end{lemma}
+\begin{proof}
+By induction on the number of greedy steps: adding $u_t = \mathrm{farthestPoint}(C_t)$ guarantees $d(u_t, c) \ge \mathrm{radius}(C_t)$ for all $c \in C_t$, while monotonicity of the covering radius gives $\mathrm{radius}(u_t :: C_t) \le \mathrm{radius}(C_t)$. Appending the final farthest point $u$ preserves pairwise separation by $\mathrm{radius}(C)$.
+\end{proof}
+
+\begin{lemma}[Finite Pigeonhole Principle]
+For every function $f : \mathrm{Fin}\,a \to \mathrm{Fin}\,b$ with $b < a$, there exist $i, j \in \mathrm{Fin}\,a$ with $i < j$ and $f(i) = f(j)$.
+\end{lemma}
+
+\begin{theorem}[Gonzalez 2-Approximation]
+For any $k \ge 1$, any initial center $c_0$, and any non-empty center list $\mathrm{OPT}$ with $|\mathrm{OPT}| \le k$,
+\[
+  \mathrm{radius}(\mathrm{gonzalez}(c_0, k)) \le 2 \cdot \mathrm{radius}(\mathrm{OPT}).
+\]
+\end{theorem}
+\begin{proof}
+Map each index of the $(k+1)$-element list $L = u :: \mathrm{gonzalez}(c_0, k)$ to its closest center index in $\mathrm{OPT}$. Since $|\mathrm{OPT}| \le k < k + 1$, the pigeonhole principle yields $i < j$ such that $p = L[i]$ and $q = L[j]$ share a common closest center $c \in \mathrm{OPT}$. By the separation invariant, triangle inequality, and symmetry,
+\[
+  \mathrm{radius}(C) \le d(p, q) \le d(p, c) + d(q, c) \le 2 \cdot \mathrm{radius}(\mathrm{OPT}). \qedhere
+\]
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All theorems depend only on standard Lean axioms (\texttt{propext}, \texttt{Quot.sound}, and \texttt{Classical.choice}).
+
+\end{document}

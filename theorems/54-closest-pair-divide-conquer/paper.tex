@@ -1,0 +1,49 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Closest Pair of Points:\\Divide-and-Conquer Strip Soundness and 8-Box Packing in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize the two geometric pillars of the Shamos--Hoey (1975) $O(n \log n)$ divide-and-conquer closest-pair algorithm over exact 2D integer coordinates in pure Lean 4 with zero external dependencies: (1) divide-and-conquer strip soundness, showing that any closer cross-boundary pair must lie inside the vertical strip of squared half-width $d = \min(d_L, d_R)$ with vertical gap squared $< d$; and (2) the constant-size 8-box strip packing bound, proving via an exact doubled-coordinate partition and finite pigeonhole principle that any mutually $\delta$-separated set of points inside a $2\delta \times \delta$ strip rectangle has cardinality at most $8$.
+\end{abstract}
+
+\section{Historical Background}
+Shamos and Hoey (1975) established the first $O(n \log n)$ divide-and-conquer algorithm for the planar closest-pair problem. Its linear-time merge step rests on a geometric packing invariant: when strip points are scanned in $y$-order, each point need only be compared against a constant number of neighbors within vertical distance $\delta$.
+
+\section{Definitions}
+\begin{definition}[Squared Distance and Strip Box]
+For $p, q \in \mathbb{Z}^2$, define $\mathrm{dist2}(p, q) = (p_x - q_x)^2 + (p_y - q_y)^2$. A point set $P$ satisfies $\mathrm{PairwiseDistGe}(P, d)$ if $\mathrm{dist2}(p, q) \ge d$ for all distinct $p, q \in P$. For $x_m, y_0, \delta \in \mathbb{Z}$, the $2\delta \times \delta$ strip rectangle is
+\[
+  R(x_m, y_0, \delta) = \{ p \in \mathbb{Z}^2 \mid x_m - \delta \le p_x < x_m + \delta \;\land\; y_0 \le p_y < y_0 + \delta \}.
+\]
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Divide-and-Conquer Strip Soundness]
+Let $L, R \subset \mathbb{Z}^2$ be separated by $x = x_m$ ($p_x \le x_m$ on $L$, $x_m \le q_x$ on $R$) with $\mathrm{PairwiseDistGe}(L, d_L)$ and $\mathrm{PairwiseDistGe}(R, d_R)$, and let $d = \min(d_L, d_R)$. Any distinct pair $(p, q)$ in $L \cup R$ with $\mathrm{dist2}(p, q) < d$ straddles $x = x_m$ and satisfies
+\[
+  (p_x - x_m)^2 < d, \qquad (q_x - x_m)^2 < d, \qquad (p_y - q_y)^2 < d.
+\]
+\end{theorem}
+
+\begin{theorem}[8-Box Strip Packing Bound]
+For any $\delta > 0$ and any duplicate-free list $S \subset R(x_m, y_0, \delta)$ satisfying $\mathrm{PairwiseDistGe}(S, \delta^2)$, we have $|S| \le 8$.
+\end{theorem}
+\begin{proof}
+Doubling coordinates partitions $[2x_m - 2\delta, 2x_m + 2\delta) \times [2y_0, 2y_0 + 2\delta)$ into $4 \times 2 = 8$ exact integer boxes of side $\delta$. Any two points $p, q$ in the same box satisfy $|2(p_x - q_x)| < \delta$ and $|2(p_y - q_y)| < \delta$, hence $4\,\mathrm{dist2}(p, q) < 2\delta^2 < 4\delta^2$, contradicting $\mathrm{dist2}(p, q) \ge \delta^2$. Thus the box map $S \to \mathrm{Fin}\,8$ is injective, so $|S| \le 8$ by finite pigeonhole.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean 4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

@@ -1,0 +1,59 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{The Z-Algorithm: Z-Box Invariant and Linear-Time Exact String Matching}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the core invariants of Gusfield's Z-algorithm (1997). Over any alphabet with decidable equality, we formalize longest common prefixes $\mathrm{lcp}$, the Z-function $Z(s, i)$, and the Z-box invariant $[L, R]$, proving both the Z-box lower bound and interior-equality theorem (zero comparisons needed when $Z(s, i - L) < R - i + 1$) as well as exact linear-time pattern matching on $P \mathbin{\Vert} [\mathrm{sep}] \mathbin{\Vert} T$.
+\end{abstract}
+
+\section{Introduction}
+Given a string $s$ of length $n$, the Z-array stores at each index $i$ the length $Z(s, i)$ of the longest common prefix of $s$ and the suffix $s[i\ldots]$. Gusfield's Z-algorithm computes all $n$ entries in $O(n)$ time by tracking a rightmost matching interval (Z-box) $[L, R]$ with $s[L\ldots R] = s[0\ldots R-L]$. Exact pattern matching of $P$ in $T$ reduces directly to computing the Z-array of $P \mathbin{\Vert} [\mathrm{sep}] \mathbin{\Vert} T$.
+
+\section{Definitions}
+\begin{definition}[Character Match, LCP, and Z-Function]
+For $s \in \alpha^*$ and $i, j \in \mathbb{N}$, write $\mathrm{CharMatch}(s, i, j)$ if $\exists a \in \alpha,\; s[i]? = \mathrm{some}\,a \land s[j]? = \mathrm{some}\,a$. Define $\mathrm{lcp}(s, i, j)$ as the maximal $k \in \mathbb{N}$ such that $\mathrm{CharMatch}(s, i + d, j + d)$ holds for all $d < k$, and define $Z(s, i) = \mathrm{lcp}(s, 0, i)$.
+\end{definition}
+
+\begin{definition}[Z-Box Invariant and Exact Pattern Match]
+An interval $[L, R]$ satisfies $\mathrm{IsZBox}(s, L, R)$ if $0 < L \le R < |s|$ and $\mathrm{CharMatch}(s, d, L + d)$ holds for all $d \le R - L$. A pattern $P$ matches text $T$ at offset $\mathrm{pos}$ ($\mathrm{MatchesAt}(P, T, \mathrm{pos})$) if $\mathrm{pos} + |P| \le |T|$ and $P[d]? = T[\mathrm{pos} + d]?$ for all $d < |P|$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Z-Box Lower Bound and Interior Equality]
+Suppose $\mathrm{IsZBox}(s, L, R)$ and $L < i \le R$. Then:
+\begin{enumerate}
+    \item $\min\bigl(Z(s, i - L),\; R - i + 1\bigr) \le Z(s, i)$.
+    \item If $Z(s, i - L) < R - i + 1$, then $Z(s, i) = Z(s, i - L)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), take any $d < \min(Z(s, i - L), R - i + 1)$. Since $d < Z(s, i - L)$, we have $\mathrm{CharMatch}(s, d, i - L + d)$. Since $i - L + d \le R - L$, the Z-box invariant gives $\mathrm{CharMatch}(s, i - L + d, L + (i - L + d))$, where $L + (i - L + d) = i + d$. By transitivity, $\mathrm{CharMatch}(s, d, i + d)$ holds for all such $d$, proving the lower bound.
+
+For (2), let $z = Z(s, i - L) < R - i + 1$. By (1), $z \le Z(s, i)$. For the reverse inequality, note that $i - L + z \le R - L$, so the Z-box invariant gives $\mathrm{CharMatch}(s, i - L + z, i + z)$. If $\mathrm{CharMatch}(s, z, i + z)$ held, transitivity would yield $\mathrm{CharMatch}(s, z, i - L + z)$, contradicting the maximality of $z = Z(s, i - L)$. Hence $Z(s, i) \le z$, giving $Z(s, i) = z$.
+\end{proof}
+
+\begin{theorem}[Exact String Matching via the Z-Array]
+Let $P, T \in \alpha^*$, $\mathrm{sep} \notin T$, and $\mathrm{pos} \le |T|$ (or $|P| > 0$ and $\mathrm{sep} \notin T$). Setting $S = P \mathbin{\Vert} [\mathrm{sep}] \mathbin{\Vert} T$, we have
+\[
+Z(S,\; |P| + 1 + \mathrm{pos}) = |P| \iff \mathrm{MatchesAt}(P, T, \mathrm{pos}).
+\]
+\end{theorem}
+\begin{proof}
+In $S = P \mathbin{\Vert} ([\mathrm{sep}] \mathbin{\Vert} T)$, we have $S[d]? = P[d]?$ for $d < |P|$, $S[|P|]? = \mathrm{some}\,\mathrm{sep}$, and $S[|P| + 1 + k]? = T[k]?$ for all $k$. If $\mathrm{MatchesAt}(P, T, \mathrm{pos})$, then every $d < |P|$ satisfies $\mathrm{CharMatch}(S, d, |P| + 1 + \mathrm{pos} + d)$, while at $d = |P|$ we cannot have $\mathrm{CharMatch}(S, |P|, |P| + 1 + \mathrm{pos} + |P|)$ because $\mathrm{sep} \notin T$; thus $Z(S, |P| + 1 + \mathrm{pos}) = |P|$. Conversely, $Z(S, |P| + 1 + \mathrm{pos}) = |P|$ directly yields $P[d]? = T[\mathrm{pos} + d]?$ for all $d < |P|$ and ensures $\mathrm{pos} + |P| \le |T|$.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.ZAlgorithm}, with zero external dependencies and only standard Lean core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

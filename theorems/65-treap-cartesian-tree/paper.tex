@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Treap and Cartesian Tree: Split-Merge Invariants and Structural Uniqueness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a pure Lean~4 formalization of Treaps and Cartesian Trees (Vuillemin 1980; Seidel and Aragon 1996). We verify that $\mathrm{split}$, $\mathrm{merge}$, $\mathrm{insert}$, and $\mathrm{delete}$ preserve the combined strict binary search tree and strict min-heap invariant $\mathrm{IsTreap}$ along with exact dictionary semantics, and we prove the Cartesian Tree Uniqueness Theorem: any two valid treaps storing the same set of $(\mathrm{key}, \mathrm{prio})$ pairs are structurally identical.
+\end{abstract}
+
+\section{Definitions}
+A treap is an inductive binary tree $\mathsf{empty} \mid \mathsf{node}(l, k, p, r)$ storing pairs $(k, p) \in \mathbb{N} \times \mathbb{N}$, with pair membership $\mathrm{mem}(k, p, t)$ and key membership $\mathrm{memKey}(k, t) \iff \exists p,\, \mathrm{mem}(k, p, t)$.
+
+\begin{definition}[Treap Invariant]
+A treap $t$ satisfies $\mathrm{IsBST}(t)$ if every node $(l, k, p, r)$ has all keys in $l$ strictly less than $k$ and all keys in $r$ strictly greater than $k$; it satisfies $\mathrm{IsMinHeap}(t)$ if every node $(l, k, p, r)$ has priority $p$ strictly smaller than all priorities in $l$ and $r$. We define $\mathrm{IsTreap}(t) \iff \mathrm{IsBST}(t) \land \mathrm{IsMinHeap}(t)$, and $\mathrm{DistinctPrios}(t)$ to mean no two distinct keys in $t$ share a priority.
+\end{definition}
+
+The operation $\mathrm{split}(x, t)$ partitions $t$ into keys $< x$ and keys $\ge x$; $\mathrm{merge}(t_1, t_2)$ joins two key-separated treaps by selecting the root of smaller priority. Insertion $\mathrm{insert}(x, p, t)$ and deletion $\mathrm{delete}(x, t)$ are defined via two splits (at $x$ and $x+1$) and merges.
+
+\section{Main Theorems}
+
+\begin{theorem}[Split and Merge Correctness]
+\begin{enumerate}
+\item If $\mathrm{IsBST}(t)$, then $\mathrm{mem}(k', p', (\mathrm{split}(x, t))_1) \iff \mathrm{mem}(k', p', t) \land k' < x$ and $\mathrm{mem}(k', p', (\mathrm{split}(x, t))_2) \iff \mathrm{mem}(k', p', t) \land x \le k'$. If $\mathrm{IsTreap}(t)$, both halves satisfy $\mathrm{IsTreap}$.
+\item For all $t_1, t_2$, $\mathrm{mem}(k, p, \mathrm{merge}(t_1, t_2)) \iff \mathrm{mem}(k, p, t_1) \lor \mathrm{mem}(k, p, t_2)$. If $\mathrm{IsTreap}(t_1)$, $\mathrm{IsTreap}(t_2)$, all keys of $t_1$ precede all keys of $t_2$, and their priorities are disjoint, then $\mathrm{IsTreap}(\mathrm{merge}(t_1, t_2))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Insert and Delete Dictionary Semantics]
+If $\mathrm{IsTreap}(t)$ and $\mathrm{DistinctPrios}(t)$, then:
+\begin{enumerate}
+\item $\mathrm{delete}(x, t)$ satisfies $\mathrm{IsTreap}$ and $\mathrm{DistinctPrios}$, with $\mathrm{mem}(k', p', \mathrm{delete}(x, t)) \iff k' \neq x \land \mathrm{mem}(k', p', t)$.
+\item For any fresh priority $p$ ($\forall k',\, \neg\mathrm{mem}(k', p, t)$), $\mathrm{insert}(x, p, t)$ satisfies $\mathrm{IsTreap}$ and $\mathrm{DistinctPrios}$, with $\mathrm{mem}(k', p', \mathrm{insert}(x, p, t)) \iff (k' = x \land p' = p) \lor (k' \neq x \land \mathrm{mem}(k', p', t))$.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Cartesian Tree Structural Uniqueness]
+If $\mathrm{IsTreap}(t_1)$, $\mathrm{IsTreap}(t_2)$, and $\forall k, p,\, \mathrm{mem}(k, p, t_1) \iff \mathrm{mem}(k, p, t_2)$, then $t_1 = t_2$.
+\end{theorem}
+
+\begin{proof}
+By structural induction on $t_1$, generalizing $t_2$. If either tree is empty, equal membership forces the other to be empty. If $t_1 = \mathsf{node}(l_1, k_1, p_1, r_1)$ and $t_2 = \mathsf{node}(l_2, k_2, p_2, r_2)$, then $(k_1, p_1) \in t_2$ and strict min-heap ordering of $t_2$ yield $(k_1 = k_2 \land p_1 = p_2) \lor p_2 < p_1$; symmetrically $(k_2, p_2) \in t_1$ yields $(k_2 = k_1 \land p_2 = p_1) \lor p_1 < p_2$. Hence $k_1 = k_2$ and $p_1 = p_2$. By $\mathrm{IsBST}$, $l_1$ and $l_2$ contain precisely the pairs with key $< k_1$, and $r_1$ and $r_2$ contain precisely the pairs with key $> k_1$. The inductive hypotheses give $l_1 = l_2$ and $r_1 = r_2$, so $t_1 = t_2$.
+\end{proof}
+
+\section{Formalization Notes}
+All definitions and proofs are mechanized in pure Lean~4 (\texttt{v4.36.0}) with zero external dependencies and zero \texttt{sorry}s in \texttt{Algorithms.TreapCartesianTree}.
+
+\end{document}

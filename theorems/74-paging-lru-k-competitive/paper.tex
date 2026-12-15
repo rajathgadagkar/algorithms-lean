@@ -1,0 +1,54 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Online Paging and Cache Replacement: Marking / LRU $k$-Competitiveness\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the Sleator--Tarjan (1985) $k$-competitiveness theorem for marking paging algorithms (including LRU). We formalize greedy maximal $k$-phase decomposition, general marking algorithms with arbitrary unmarked-eviction policies, arbitrary offline paging executions, the shifted-phase offline lower bound, and the resulting bound $\mathrm{markingFaults} \le k \cdot \mathrm{optFaults} + k$.
+\end{abstract}
+
+\section{Introduction}
+In the online paging problem with cache capacity $k \ge 1$, a sequence of page requests arrives one at a time. When a requested page is absent from the cache, a page fault occurs and the page must be loaded, evicting an existing page if the cache is full. Sleator and Tarjan proved that every marking algorithm (such as LRU) incurs at most $k \cdot \mathrm{OPT} + k$ faults on every request sequence.
+
+\section{Formal Model}
+For a list of page requests $\sigma : \mathrm{List}\,\mathbb{N}$, $\mathrm{numDistinct}(\sigma)$ counts its distinct pages. The greedy decomposition $\mathrm{decomposePhases}(k, \sigma)$ splits $\sigma$ into maximal contiguous phases $P_1, \dots, P_m$, each non-empty with $\mathrm{numDistinct}(P_i) \le k$, such that $\mathrm{numDistinct}(P_i \,\mathbin{+\!\!+}\, [P_{i+1}.\mathrm{head}]) \ge k + 1$ for all $1 \le i < m$.
+
+A marking algorithm maintains a cache of size at most $k$ and a duplicate-free marked subset of the cache, parametrized by any eviction rule that preserves marked pages and reduces cache size below $k$. An offline execution $\mathrm{OfflineRun}(k, C_{\mathrm{in}}, \sigma, C_{\mathrm{out}}, f)$ allows arbitrary cache replacement on faults while requiring hits to preserve the cache.
+
+\section{Main Results}
+
+\begin{lemma}[Marking Phase Upper Bound]
+For any cache size $k \ge 1$, any valid marking algorithm starting from an unmarked valid state incurs at most $k$ faults per phase:
+\[
+  \mathrm{markingFaults}(k, \sigma) \le k \cdot |\mathrm{decomposePhases}(k, \sigma)|.
+\]
+\end{lemma}
+
+\begin{lemma}[Offline Shifted-Phase Lower Bound]
+If an offline algorithm with cache capacity $k$ holds page $q$ in cache and serves a block $\tau$ such that $\mathrm{numDistinct}(q :: \tau) \ge k + 1$, it must incur at least $1$ fault on $\tau$. Consequently, across any valid $m$-phase decomposition, any offline execution incurs at least $m - 1$ faults.
+\end{lemma}
+\begin{proof}
+A zero-fault run never alters its cache, so all pages of $q :: \tau$ would belong to a cache of size at most $k$, contradicting $\mathrm{numDistinct}(q :: \tau) \ge k + 1$. Decomposing $\sigma$ into disjoint shifted blocks $t_i \,\mathbin{+\!\!+}\, [q_{i+1}]$ for $1 \le i < m$ (where $P_i = q_i :: t_i$) forces at least one offline fault in each of the $m - 1$ blocks.
+\end{proof}
+
+\begin{theorem}[Sleator--Tarjan $k$-Competitiveness]
+For every cache size $k \ge 1$, every valid marking algorithm starting from an unmarked valid state, every request sequence $\sigma$, and every offline execution with $\mathrm{optFaults}$ faults,
+\[
+  \mathrm{markingFaults}(k, \sigma) \le k \cdot \mathrm{optFaults} + k.
+\]
+\end{theorem}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on standard Lean axioms (\texttt{propext}, \texttt{Classical.choice}, and \texttt{Quot.sound}).
+
+\end{document}

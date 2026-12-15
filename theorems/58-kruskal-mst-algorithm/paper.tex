@@ -1,0 +1,43 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Kruskal's Minimum Spanning Tree Algorithm:\\End-to-End Correctness and Optimality in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, end-to-end formalization of Kruskal's greedy minimum spanning tree algorithm (Kruskal, 1956) in pure Lean 4 with zero external dependencies. Representing weighted undirected graphs on $\mathrm{Fin}\ n$ as edge lists, we prove that Kruskal's algorithm always outputs an acyclic forest with the exact same reachability relation as the input graph, and that for every connected graph its output is a spanning tree of globally minimum total weight.
+\end{abstract}
+
+\section{Historical Background}
+Kruskal (1956) introduced the greedy MST algorithm that sorts all edges in non-decreasing order of weight and iteratively includes each edge whose endpoints lie in distinct connected components. Its optimality is a cornerstone of combinatorial optimization and graphic matroid theory.
+
+\section{Definitions}
+\begin{definition}[Forest, Spanning Tree, and Kruskal's Algorithm]
+An edge list $F$ on $\mathrm{Fin}\ n$ is an \emph{acyclic forest} (\texttt{IsForest}) if every edge connects endpoints not mutually reachable in the remaining edges. A \emph{spanning tree} of $G$ is a connected forest $T \subseteq G$. Kruskal's algorithm sorts $G$ by non-decreasing weight (\texttt{sortEdges}) and scans the sorted list starting from $F = []$, adding each edge $e$ iff $\neg \mathrm{Reach}\ F\ e.u\ e.v$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Correctness and Global Optimality of Kruskal's Algorithm]
+Let $G$ be a weighted undirected graph on $\mathrm{Fin}\ n$ with integer edge weights.
+\begin{enumerate}
+  \item $\mathrm{kruskal}(G)$ is an acyclic forest with $\mathrm{Reach}(\mathrm{kruskal}(G), a, b) \iff \mathrm{Reach}(G, a, b)$ for all $a, b \in \mathrm{Fin}\ n$.
+  \item If $G$ is connected, then $\mathrm{kruskal}(G)$ is a spanning tree of $G$ and $\mathrm{totalWeight}(\mathrm{kruskal}(G)) \le \mathrm{totalWeight}(T)$ for every spanning tree $T$ of $G$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part (1) follows directly by induction on the greedy loop: edges are added only when their endpoints are disconnected (preserving acyclicity), and every edge of $G$ has its endpoints connected once scanned. For Part (2), we prove by induction on the remaining sorted edges that any spanning tree $T \supseteq F$ can be transformed without increasing total weight into a spanning tree $T^* \supseteq \mathrm{kruskalLoop}(\mathrm{rest}, F)$. When Kruskal adds $e \notin T$, the cut $S(v) \equiv \mathrm{Reach}(F, e.u, v)$ separates $e.u$ from $e.v$; structural induction on \texttt{IsForest} $T$ yields an edge $f \in T$ crossing $S$ whose removal disconnects $e.u$ and $e.v$. Because $f$ crosses $S$, $f$ has not yet been covered by $F$, so $f \in \mathrm{rest}$ and $e.w \le f.w$. Exchanging $f$ for $e$ preserves spanning-tree validity without increasing weight. Finally, since $\mathrm{kruskal}(G)$ is a spanning tree contained in the forest $T^*$, they share the exact same edge set and weight.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean 4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

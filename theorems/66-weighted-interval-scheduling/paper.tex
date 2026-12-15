@@ -1,0 +1,65 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Weighted Interval Scheduling: DP Optimal Substructure and Exactness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the dynamic programming algorithm for weighted interval scheduling (Kleinberg and Tardos). Given $n$ positive-duration weighted intervals sorted by finish time, we formalize the compatible-predecessor function $\mathrm{prevCompat}$, the optimal-value recurrence $\mathrm{wisDP}$, and a constructive witness extractor $\mathrm{wisWitness}$, proving that $\mathrm{wisWitness}$ returns a valid pairwise-compatible schedule achieving $\mathrm{wisDP}$ and that no valid schedule attains a strictly larger total weight.
+\end{abstract}
+
+\section{Introduction}
+In the weighted interval scheduling problem, we are given $n$ jobs, each specified by a start time $s_i$, finish time $f_i > s_i$, and weight $w_i \in \mathbb{N}$. Two intervals $i$ and $j$ are \emph{compatible} if $f_i \le s_j$ or $f_j \le s_i$. The objective is to select a pairwise-compatible subset of jobs maximizing total weight. Unlike the unweighted case, no greedy rule is optimal in general; however, ordering jobs by non-decreasing finish time yields an exact dynamic programming recurrence.
+
+\section{Definitions}
+\begin{definition}[Valid Schedules]
+Let $\mathrm{iv} : \mathbb{N} \to \mathrm{Interval}$ satisfy $f_i \le f_j$ for all $i \le j < n$ (\emph{sorted by finish time}) and $s_i < f_i$ for all $i < n$ (\emph{positive duration}). A list $S \in \mathbb{N}^*$ is a \emph{valid schedule} over $\{0,\dots,n-1\}$ if every $i \in S$ satisfies $i < n$, $S$ contains no duplicates, and every pair of distinct elements in $S$ is compatible. Its total weight is $W(S) = \sum_{i \in S} w_i$.
+\end{definition}
+
+\begin{definition}[Compatible Predecessor and DP Recurrence]
+For each $j \in \mathbb{N}$, define $\mathrm{prevCompat}(j) \in \{0,\dots,j\}$ as the largest $m \le j$ such that $f_i \le s_j$ for all $i < m$. Define $\mathrm{wisDP}$ and $\mathrm{wisWitness}$ by well-founded recursion on $k$:
+\begin{align*}
+\mathrm{wisDP}(0) &= 0, \qquad \mathrm{wisWitness}(0) = [], \\
+\mathrm{wisDP}(k+1) &= \max\!\bigl(\mathrm{wisDP}(k),\; w_k + \mathrm{wisDP}(\mathrm{prevCompat}(k))\bigr), \\
+\mathrm{wisWitness}(k+1) &= \begin{cases}
+k :: \mathrm{wisWitness}(\mathrm{prevCompat}(k)) & \text{if } \mathrm{wisDP}(k) < w_k + \mathrm{wisDP}(\mathrm{prevCompat}(k)), \\
+\mathrm{wisWitness}(k) & \text{otherwise.}
+\end{cases}
+\end{align*}
+\end{definition}
+
+\section{Soundness and Global Optimality}
+\begin{lemma}[Predecessor Characterization]
+Suppose $\mathrm{iv}$ is sorted by finish time on $\{0,\dots,n-1\}$ and $j < n$. Then $\mathrm{prevCompat}(j) \le j$, every $i < \mathrm{prevCompat}(j)$ satisfies $f_i \le s_j$, and every $i$ with $\mathrm{prevCompat}(j) \le i < j$ satisfies $s_j < f_i$.
+\end{lemma}
+
+\begin{theorem}[Exactness and Global Optimality]
+Assume $\mathrm{iv}$ is sorted by finish time and has positive duration on $\{0,\dots,n-1\}$. Then:
+\begin{enumerate}
+    \item $\mathrm{wisWitness}(n)$ is a valid schedule over $\{0,\dots,n-1\}$ with $W(\mathrm{wisWitness}(n)) = \mathrm{wisDP}(n)$.
+    \item For every valid schedule $S$ over $\{0,\dots,n-1\}$, $W(S) \le \mathrm{wisDP}(n)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Claim~(1) follows by strong induction on $m \le n$. Whenever interval $k$ is included, every index $b \in \mathrm{wisWitness}(\mathrm{prevCompat}(k))$ satisfies $b < \mathrm{prevCompat}(k) \le k$, so $b \ne k$ and $f_b \le s_k$ by Lemma~1, preserving duplicate-freedom and pairwise compatibility; the weight equality follows directly from the $\max$ definition.
+
+For Claim~(2), we proceed by strong induction on $m \le n$. The base case $m = 0$ forces $S = []$ and $W(S) = 0$. For $m = k + 1$:
+\begin{itemize}
+    \item If $k \notin S$, then $S$ is a valid schedule over $\{0,\dots,k-1\}$, so by the induction hypothesis $W(S) \le \mathrm{wisDP}(k) \le \mathrm{wisDP}(k+1)$.
+    \item If $k \in S$, let $S' = S \setminus \{k\}$. Duplicate-freedom gives $W(S) = w_k + W(S')$. Every $i \in S'$ satisfies $i < k$ and is compatible with $k$; since $f_i \le f_k$ and $s_i < f_i$, the case $f_k \le s_i$ is impossible, leaving $f_i \le s_k$. By Lemma~1, $i < \mathrm{prevCompat}(k)$. Thus $S'$ is a valid schedule over $\{0,\dots,\mathrm{prevCompat}(k)-1\}$, and the induction hypothesis gives $W(S') \le \mathrm{wisDP}(\mathrm{prevCompat}(k))$, whence $W(S) \le w_k + \mathrm{wisDP}(\mathrm{prevCompat}(k)) \le \mathrm{wisDP}(k+1)$.
+\end{itemize}
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.WeightedIntervalScheduling}, with zero external dependencies and only standard Lean core axioms.
+
+\end{document}

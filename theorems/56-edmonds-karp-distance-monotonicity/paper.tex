@@ -1,0 +1,46 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Edmonds--Karp Shortest Augmenting Path Distance Monotonicity:\\A Machine-Checked Formalization in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize the core structural invariants of the Edmonds--Karp maximum-flow algorithm (Dinic, 1970; Edmonds and Karp, 1972) in pure Lean 4 with zero external dependencies. Modeling residual directed graphs on $\mathrm{Fin}\ n$, unweighted shortest-path distances from a source $s$, and shortest-path augmentation transitions, we prove single-step and multi-step distance monotonicity as well as the critical-edge $+2$ distance jump upon reappearance.
+\end{abstract}
+
+\section{Historical Background}
+Dinitz (1970) and Edmonds and Karp (1972) proved that selecting a shortest (fewest-edge) augmenting path at each iteration of the Ford--Fulkerson method guarantees at most $O(VE)$ augmentations. The polynomial bound hinges on two facts: residual shortest-path distances from the source never decrease, and whenever a saturated edge $(u,v)$ reappears after its reverse $(v,u)$ is augmented, $d(s,u)$ has increased by at least $2$.
+
+\section{Definitions}
+\begin{definition}[Residual Graph and Shortest-Path Augmentation Step]
+Let $G = (\mathrm{Fin}\ n, E)$ be a directed graph with source $s$, and let $d_G(s, v)$ denote the minimum length of a directed walk from $s$ to $v$ in $G$. A transition $G \to G'$ is a \emph{shortest-path augmentation step} if every newly added edge $(v, u) \in E' \setminus E$ is the reverse of an edge $(u, v) \in E$ satisfying $d_G(s, v) = d_G(s, u) + 1$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Distance Monotonicity]
+If $G \to^* G'$ is any finite sequence of shortest-path augmentation steps from $s$, and $v$ is reachable from $s$ in $G'$ with distance $d'$, then $v$ is reachable from $s$ in $G$ with distance $d \le d'$.
+\end{theorem}
+\begin{proof}
+For a single step $G \to G'$, induction on the length $k$ of a directed walk $s \leadsto v$ in $G'$ shows $d_G(s, v) \le k$. At the final edge $(u, v)$, either $(u, v) \in E(G)$ (so $d_G(s, v) \le d_G(s, u) + 1 \le k + 1$), or $(u, v) \notin E(G)$, in which case $(v, u)$ lay on a shortest path in $G$, giving $d_G(s, v) = d_G(s, u) - 1 < k + 1$. Multi-step monotonicity follows by induction on the augmentation sequence.
+\end{proof}
+
+\begin{theorem}[Critical Edge Distance Jump]
+Suppose $(u, v)$ lies on a shortest path in $G$ ($d_G(s, v) = d_G(s, u) + 1$), and after a sequence $G \to^* G_1$ with $(u, v) \notin E(G_1)$, edge $(u, v)$ reappears in the next shortest-path augmentation step $G_1 \to G_2$. Then $d_{G_1}(s, u) \ge d_G(s, u) + 2$, and if $u$ is reachable in $G_2$, then $d_{G_2}(s, u) \ge d_G(s, u) + 2$.
+\end{theorem}
+\begin{proof}
+Reappearance of $(u, v)$ in $G_1 \to G_2$ implies $d_{G_1}(s, u) = d_{G_1}(s, v) + 1$. By multi-step distance monotonicity, $d_{G_1}(s, v) \ge d_G(s, v) = d_G(s, u) + 1$, whence $d_{G_1}(s, u) \ge d_G(s, u) + 2$, and monotonicity across $G_1 \to G_2$ preserves the bound.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean 4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

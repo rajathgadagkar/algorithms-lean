@@ -1,0 +1,44 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Berge's Augmenting Path Theorem for Maximum Matching:\\A Machine-Checked Formalization in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize Berge's Augmenting Path Theorem for maximum-cardinality matchings in general finite undirected simple graphs (Berge, 1957) in pure Lean 4 with zero external dependencies. Modeling matchings as loopless partial involutions on $\mathrm{Fin}\ n$, we prove that augmenting along any $M$-augmenting path yields a valid matching of size $|M| + 1$, that any larger matching $M'$ induces an $M$-augmenting path inside $M \oplus M'$, and consequently that $M$ is a maximum matching if and only if $G$ admits no $M$-augmenting path.
+\end{abstract}
+
+\section{Historical Background}
+Claude Berge (1957) proved that the absence of augmenting paths is both necessary and sufficient for a matching to have maximum cardinality in any undirected graph. This characterization is the theoretical foundation of polynomial-time matching algorithms, including Hopcroft--Karp (1973) for bipartite graphs and Edmonds' blossom algorithm (1965) for general graphs.
+
+\section{Definitions}
+\begin{definition}[Matching and Augmenting Path]
+In a finite undirected simple graph $G = (\mathrm{Fin}\ n, \mathrm{adj})$, a \emph{matching} $M$ is a partial involution $\mathrm{mate} : \mathrm{Fin}\ n \to \mathrm{Option}(\mathrm{Fin}\ n)$ whose matched pairs are edges of $G$, with cardinality $|M| = \frac{1}{2}|\{v \mid \mathrm{mate}(v) \ne \mathrm{none}\}|$. An \emph{$M$-augmenting path} is a simple odd-length alternating path $P = [(a_0, b_0), \dots, (a_k, b_k)]$ with $a_0, b_k$ both $M$-exposed, $(a_i, b_i) \in E(G)$, and $(b_i, a_{i+1}) \in M$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Augmentation and Berge's Theorem]
+Let $M$ be a matching in a finite undirected simple graph $G$ on $\mathrm{Fin}\ n$.
+\begin{enumerate}
+  \item Flipping $M$ along any $M$-augmenting path $P$ produces a valid matching $M \oplus P$ of size $|M| + 1$.
+  \item If $M'$ is any matching in $G$ with $|M| < |M'|$, then $M \oplus M'$ contains an $M$-augmenting path in $G$.
+  \item $M$ is a maximum-cardinality matching in $G$ if and only if $G$ contains no $M$-augmenting path.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), because $P$ is simple and closed under $M$-mates, replacing the $k$ matching edges on $P$ with the $k+1$ non-matching edges preserves all external matching edges and matches the two distinct previously exposed endpoints $a_0 \ne b_k$, increasing the matched vertex count by $2$ and $|M|$ by $1$. For (2), consider the partial two-step map $\mathrm{step2}(u) = M(M'(u))$ and its partial inverse $\mathrm{invStep2}(w) = M'(M(w))$. Starting from any $u \in A = \{x \mid M\text{-exposed} \land M'\text{-matched}\}$, $\mathrm{invStep2}(u) = \mathrm{none}$, so all iterates of $\mathrm{step2}$ are distinct and terminate in at most $n$ steps. Either some $u \in A$ terminates at an $M$-exposed vertex (yielding a simple $M$-augmenting path), or else every $u \in A$ terminates in $B = \{x \mid M\text{-matched} \land M'\text{-exposed}\}$; unique backward tracing via $\mathrm{invStep2}$ makes this map $A \to B$ injective, forcing $|A| \le |B|$ and hence $|M'| \le |M|$, a contradiction. Part (3) combines (1) and (2).
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean 4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

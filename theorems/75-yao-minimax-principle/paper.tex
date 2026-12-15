@@ -1,0 +1,63 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Yao's Minimax Principle and Zero-Sum Matrix Game Weak Duality\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of Yao's Minimax Principle (1977) and weak duality for finite zero-sum matrix games using exact integer-weighted discrete distributions. We verify the bilinear expectation commutation identity, both weak duality bounds, Yao's lower-bound principle, and pure-strategy weak duality with purely constructive axioms.
+\end{abstract}
+
+\section{Introduction}
+Yao's Minimax Principle provides the standard method for proving lower bounds on randomized algorithms: for any finite cost matrix $M(i, j)$ indexing inputs $i$ and deterministic algorithms $j$, the worst-case expected cost of any randomized algorithm $q$ is at least the minimum expected cost of a deterministic algorithm against any chosen input distribution $p$.
+
+\section{Formal Model}
+A finite discrete distribution over $\mathrm{Fin}\,k$ is modeled in exact arithmetic as a weight vector $w : \mathrm{Fin}\,k \to \mathbb{N}$ with positive total weight $W = \sum_i w_i > 0$. For a cost matrix $M : \mathrm{Fin}\,m \to \mathrm{Fin}\,n \to \mathbb{N}$ ($m, n > 0$), input distribution $p$ (total weight $W_p$), and randomized algorithm $q$ (total weight $W_q$), define:
+\begin{align*}
+  \mathrm{detCost}(M, p, j) &= \sum_i p_i M(i, j), &
+  \mathrm{randCost}(M, q, i) &= \sum_j q_j M(i, j), \\
+  \mathrm{expCost}(M, p, q) &= \sum_i p_i\,\mathrm{randCost}(M, q, i), \\
+  \mathrm{minDetCost}(M, p) &= \min_j \mathrm{detCost}(M, p, j), &
+  \mathrm{maxRandCost}(M, q) &= \max_i \mathrm{randCost}(M, q, i).
+\end{align*}
+
+\section{Main Results}
+
+\begin{lemma}[Bilinear Expectation Identity]
+For every cost matrix $M$, input distribution $p$, and randomized algorithm $q$,
+\[
+  \mathrm{expCost}(M, p, q) = \sum_j q_j \cdot \mathrm{detCost}(M, p, j).
+\]
+\end{lemma}
+
+\begin{lemma}[Weak Duality]
+For every $M$ ($m, n > 0$), $p : \mathrm{Dist}\,m$, and $q : \mathrm{Dist}\,n$,
+\[
+  W_q \cdot \mathrm{minDetCost}(M, p) \le \mathrm{expCost}(M, p, q) \le W_p \cdot \mathrm{maxRandCost}(M, q).
+\]
+\end{lemma}
+\begin{proof}
+Since $\mathrm{minDetCost}(M, p) \le \mathrm{detCost}(M, p, j)$ for every $j$, weighting by $q_j$ and summing gives $W_q \cdot \mathrm{minDetCost}(M, p) \le \sum_j q_j\,\mathrm{detCost}(M, p, j) = \mathrm{expCost}(M, p, q)$. Symmetrically, $\mathrm{randCost}(M, q, i) \le \mathrm{maxRandCost}(M, q)$ for every $i$, so weighting by $p_i$ and summing gives $\mathrm{expCost}(M, p, q) \le W_p \cdot \mathrm{maxRandCost}(M, q)$.
+\end{proof}
+
+\begin{theorem}[Yao's Minimax Lower-Bound Principle]
+For every finite cost matrix $M$ ($m, n > 0$), every input distribution $p : \mathrm{Dist}\,m$, and every randomized algorithm $q : \mathrm{Dist}\,n$,
+\[
+  W_q \cdot \mathrm{minDetCost}(M, p) \le W_p \cdot \mathrm{maxRandCost}(M, q).
+\]
+Moreover, $\max_i \min_j M(i, j) \le \min_j \max_i M(i, j)$.
+\end{theorem}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend constructively only on \texttt{[propext, Quot.sound]}.
+
+\end{document}

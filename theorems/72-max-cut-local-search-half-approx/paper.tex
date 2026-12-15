@@ -1,0 +1,53 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Max-Cut $1/2$-Approximation via Local-Search Flip\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the Sahni--Gonzalez (1976) $1/2$-approximation algorithm for Maximum Cut via greedy 1-flip local search. We formally verify termination via the potential $|E| - \mathrm{cutSize}(G, S)$, local optimality of the returned cut, the exact single-flip gain identity, degree handshaking, and the global $1/2$-approximation guarantee.
+\end{abstract}
+
+\section{Introduction}
+Given a finite simple undirected graph $G = (V, E)$, the \emph{Max-Cut} problem seeks a bipartition $S : V \to \{\mathrm{false}, \mathrm{true}\}$ maximizing the number of edges with endpoints on opposite sides. Greedy 1-flip local search repeatedly flips any vertex whose move strictly increases the cut size until a local optimum is reached.
+
+\section{Formal Model}
+A finite simple graph on $\mathrm{Fin}\,n$ is specified by a symmetric, loopless boolean adjacency function $\mathrm{adj} : \mathrm{Fin}\,n \to \mathrm{Fin}\,n \to \mathrm{Bool}$. The edge count $\mathrm{edgeCount}(G)$ and cut size $\mathrm{cutSize}(G, S)$ count unordered pairs $u < v$ that are adjacent (and crossing $S$, respectively). For each vertex $u$, $\deg(u) = \mathrm{cutDeg}_S(u) + \mathrm{sameDeg}_S(u)$ partitions incident edges into crossing and non-crossing edges.
+
+\section{Main Results}
+
+\begin{lemma}[Handshaking and Flip Gain]
+For every graph $G$, cut $S$, and vertex $v$:
+\begin{enumerate}
+  \item $\sum_{u} \deg(u) = 2\,\mathrm{edgeCount}(G)$ and $\sum_{u} \mathrm{cutDeg}_S(u) = 2\,\mathrm{cutSize}(G, S)$.
+  \item $\mathrm{cutSize}(G, \mathrm{flipVertex}(S, v)) + \mathrm{cutDeg}_S(v) = \mathrm{cutSize}(G, S) + \mathrm{sameDeg}_S(v)$.
+\end{enumerate}
+\end{lemma}
+
+\begin{lemma}[Termination and Local Optimality]
+Starting from any cut $S_0$, $\mathrm{localSearchMaxCut}(G, S_0)$ terminates in at most $|E| - \mathrm{cutSize}(G, S_0)$ steps and returns a locally optimal cut $S$ with $\mathrm{cutSize}(G, S_0) \le \mathrm{cutSize}(G, S)$.
+\end{lemma}
+
+\begin{theorem}[Max-Cut $1/2$-Approximation]
+For any simple graph $G$ and initial cut $S_0$, let $S = \mathrm{localSearchMaxCut}(G, S_0)$. Then $S$ is locally optimal, $2\,\mathrm{cutSize}(G, S) \ge \mathrm{edgeCount}(G)$, and for every cut $S'$,
+\[
+  2\,\mathrm{cutSize}(G, S) \ge \mathrm{cutSize}(G, S').
+\]
+\end{theorem}
+\begin{proof}
+Local optimality and the flip gain identity yield $\mathrm{sameDeg}_S(v) \le \mathrm{cutDeg}_S(v)$ for every $v$, hence $\deg(v) \le 2\,\mathrm{cutDeg}_S(v)$. Summing over all $v \in \mathrm{Fin}\,n$ and applying both handshaking identities gives $2\,\mathrm{edgeCount}(G) \le 4\,\mathrm{cutSize}(G, S)$, so $\mathrm{edgeCount}(G) \le 2\,\mathrm{cutSize}(G, S)$. Since every cut $S'$ satisfies $\mathrm{cutSize}(G, S') \le \mathrm{edgeCount}(G)$, the $1/2$-approximation bound follows immediately.
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend constructively only on \texttt{[propext, Quot.sound]}.
+
+\end{document}

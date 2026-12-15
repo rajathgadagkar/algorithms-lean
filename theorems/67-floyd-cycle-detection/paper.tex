@@ -1,0 +1,58 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Floyd's Tortoise and Hare Cycle Detection Algorithm}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of Floyd's tortoise-and-hare cycle detection algorithm (Floyd 1967; Knuth). We formalize $k$-fold function iteration, prove via the pigeonhole principle that every orbit of a finite endofunction $f : \mathrm{Fin}\,n \to \mathrm{Fin}\,n$ is eventually periodic, and establish the meeting guarantee ($1 \le k \le \mu + \lambda$), cycle-entry recovery ($f^\mu(f^k(x)) = f^\mu(x)$), and minimal-period divisibility ($\lambda \mid k$).
+\end{abstract}
+
+\section{Introduction}
+Given a transition function $f : \alpha \to \alpha$ and initial state $x \in \alpha$, Floyd's algorithm advances a slow pointer (tortoise) one step at a time ($f^k(x)$) and a fast pointer (hare) two steps at a time ($f^{2k}(x)$) until they collide, then resets one pointer to $x$ and advances both at unit speed to locate the cycle entry $f^\mu(x)$.
+
+\section{Definitions}
+\begin{definition}[Eventual Periodicity and Minimal Period]
+Let $f^k(x)$ denote $k$-fold iteration of $f$. The orbit of $x$ is \emph{eventually periodic} with preperiod $\mu \in \mathbb{N}$ and period $\lambda > 0$ if $f^{t+\lambda}(x) = f^t(x)$ for all $t \ge \mu$. We say $\lambda$ is the \emph{minimal period} starting at $\mu$ if, in addition, $f^{\mu+d}(x) \neq f^\mu(x)$ for all $0 < d < \lambda$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{lemma}[Pigeonhole Principle and Finite Orbits]
+Every map $g : \mathrm{Fin}(n+1) \to \mathrm{Fin}\,n$ admits $i < j$ with $g(i) = g(j)$. Consequently, for every $f : \mathrm{Fin}\,n \to \mathrm{Fin}\,n$ and $x \in \mathrm{Fin}\,n$, there exist $\mu, \lambda$ with $\lambda > 0$ such that the orbit of $x$ is eventually periodic with parameters $(\mu, \lambda)$.
+\end{lemma}
+\begin{proof}
+By induction on $n$: either some $i < n + 1$ satisfies $g(i) = g(n + 1)$, or removing the value $g(n+1)$ from the codomain induces a map $\mathrm{Fin}(n+1) \to \mathrm{Fin}\,n$ to which the induction hypothesis applies. Applying this to $i \mapsto f^i(x)$ yields $i < j$ with $f^i(x) = f^j(x)$; setting $\mu = i$ and $\lambda = j - i > 0$ gives $f^{t+\lambda}(x) = f^{t-i}(f^j(x)) = f^{t-i}(f^i(x)) = f^t(x)$ for all $t \ge \mu$.
+\end{proof}
+
+\begin{theorem}[Meeting Guarantee, Cycle-Entry Recovery, and Period Divisibility]
+Suppose the orbit of $x$ under $f$ is eventually periodic with preperiod $\mu$ and period $\lambda > 0$. Then:
+\begin{enumerate}
+    \item \emph{(Meeting Guarantee)} There exists $k \in \mathbb{N}$ with $1 \le k \le \mu + \lambda$, $\mu \le k$, and $\lambda \mid k$ such that $f^k(x) = f^{2k}(x)$.
+    \item \emph{(Cycle-Entry Recovery)} For any $k \in \mathbb{N}$ with $f^k(x) = f^{2k}(x)$, $f^\mu(f^k(x)) = f^\mu(x)$.
+    \item \emph{(Minimal-Period Divisibility)} If $\lambda$ is the minimal period starting at $\mu$ and $f^k(x) = f^{2k}(x)$, then $\lambda \mid k$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), set $m = \lfloor \mu / \lambda \rfloor + 1$ and $k = m\lambda$. Since $\lambda > 0$, we have $1 \le k$, $\mu \le k \le \mu + \lambda$, and $\lambda \mid k$. By induction on $m$, $f^{t + m\lambda}(x) = f^t(x)$ for all $t \ge \mu$; at $t = k \ge \mu$ this yields $f^{2k}(x) = f^{k + m\lambda}(x) = f^k(x)$.
+
+For (2), $f^k(x) = f^{2k}(x)$ implies $f^{t+k}(x) = f^{t-k}(f^{2k}(x)) = f^{t-k}(f^k(x)) = f^t(x)$ for all $t \ge k$. Letting $q = k\lambda \ge k$, we obtain
+\[
+f^\mu(f^k(x)) = f^{\mu + k}(x) = f^{\mu + k + q}(x) = f^{(\mu + q) + k}(x) = f^{\mu + q}(x) = f^\mu(x).
+\]
+
+For (3), writing $k = \lfloor k/\lambda \rfloor \lambda + (k \bmod \lambda)$ and using (2) gives $f^{\mu + (k \bmod \lambda)}(x) = f^{\mu + k}(x) = f^\mu(x)$. Since $k \bmod \lambda < \lambda$, minimality of $\lambda$ forces $k \bmod \lambda = 0$, i.e., $\lambda \mid k$.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.FloydCycleDetection}, with zero external dependencies and only standard Lean core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

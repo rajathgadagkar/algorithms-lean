@@ -1,0 +1,51 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Strassen's Matrix Multiplication:\\7-Product Correctness and Sub-Cubic Complexity in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize Volker Strassen's 1969 sub-cubic matrix multiplication algorithm over recursive $2^k \times 2^k$ integer block matrices in pure Lean 4 with zero external dependencies. We prove that Strassen's 7-product recurrence is algebraically identical to standard 8-product block matrix multiplication for all dimensions $2^k \times 2^k$, that it performs exactly $7^k = n^{\log_2 7}$ scalar multiplications, and that $7^k < 8^k$ for all $k \ge 1$.
+\end{abstract}
+
+\section{Historical Background}
+Volker Strassen (1969) disproved the longstanding conjecture that $n \times n$ matrix multiplication requires $\Omega(n^3)$ scalar multiplications by constructing a bilinear identity computing a $2 \times 2$ block product using $7$ recursive multiplications rather than $8$, achieving $O(n^{\log_2 7})$ arithmetic complexity.
+
+\section{Definitions}
+\begin{definition}[Quadtree Matrices and Strassen's Algorithm]
+Define $\mathrm{Mat}_k$ inductively by $\mathrm{scalar}(x) \in \mathrm{Mat}_0$ for $x \in \mathbb{Z}$ and $\mathrm{block}(A_{11}, A_{12}, A_{21}, A_{22}) \in \mathrm{Mat}_{k+1}$ for $A_{ij} \in \mathrm{Mat}_k$. Given $A = \mathrm{block}(A_{11}, A_{12}, A_{21}, A_{22})$ and $B = \mathrm{block}(B_{11}, B_{12}, B_{21}, B_{22})$, Strassen's algorithm forms the seven products
+\begin{align*}
+  M_1 &= (A_{11} + A_{22})(B_{11} + B_{22}), & M_2 &= (A_{21} + A_{22}) B_{11}, \\
+  M_3 &= A_{11}(B_{12} - B_{22}), & M_4 &= A_{22}(B_{21} - B_{11}), \\
+  M_5 &= (A_{11} + A_{12}) B_{22}, & M_6 &= (A_{21} - A_{11})(B_{11} + B_{12}), \\
+  M_7 &= (A_{12} - A_{22})(B_{21} + B_{22}),
+\end{align*}
+and outputs $\mathrm{block}(M_1 + M_4 - M_5 + M_7,\; M_3 + M_5,\; M_2 + M_4,\; M_1 - M_2 + M_3 + M_6)$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Strassen 7-Product Correctness and Sub-Cubic Complexity]
+For every $k \in \mathbb{N}$ and all $A, B \in \mathrm{Mat}_k$:
+\begin{enumerate}
+  \item $\mathrm{strassen}(A, B) = \mathrm{matMul}(A, B)$.
+  \item $\mathrm{strassenMults}(k) = 7^k$ and $\mathrm{standardMults}(k) = 8^k$.
+  \item For all $k \ge 1$, $7^k < 8^k$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+We establish left and right distributivity of $\mathrm{matMul}$ over matrix addition and subtraction by induction on $k$ using entrywise evaluation and extensionality. In the inductive step for $\mathrm{strassen}$, all seven recursive calls reduce to $\mathrm{matMul}$ by the induction hypothesis; expanding via distributivity reduces all four output quadrants to exact linear cancellations over $\mathbb{Z}$.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only constructive core axioms (\texttt{propext}, \texttt{Quot.sound}) are used.
+
+\end{document}

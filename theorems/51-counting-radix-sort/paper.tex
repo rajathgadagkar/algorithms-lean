@@ -1,0 +1,56 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Counting Sort and LSD Radix Sort:\\Stability and Multi-Digit Correctness in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize stable counting sort and least-significant-digit (LSD) radix sort (Seward, 1954; Knuth) in pure Lean 4 with zero external dependencies. We prove that counting sort produces a sorted permutation while preserving the exact relative order of equal-key records, establish the general lexicographic stability lemma for composing stable sorts, and prove that $d$ passes of base-$B$ LSD radix sort correctly sort any list of natural numbers strictly bounded by $B^d$.
+\end{abstract}
+
+\section{Historical Background}
+Harold H. Seward (1954) introduced counting sort and LSD radix sort for digital computers, formalizing Herman Hollerith's 1890 punched-card sorting method. Donald E. Knuth analyzed stability as the decisive invariant enabling multi-digit radix sorting in linear time $O(d(n + B))$.
+
+\section{Definitions}
+\begin{definition}[Counting Sort and LSD Radix Sort]
+For a record type $\alpha$, key function $k : \alpha \to \mathbb{N}$, and bound $B \in \mathbb{N}$, define $\mathrm{countingSort}_B(k, xs)$ by concatenating the filtered sublists $\mathrm{filter}(k(\cdot) = b, xs)$ for $b = 0, 1, \dots, B - 1$. For base $B \ge 2$ and $r \in \mathbb{N}$, let $\mathrm{digit}_B(r, x) = \lfloor x / B^r \rfloor \bmod B$. Define $\mathrm{radixSort}_{B,d}(xs)$ as $d$ successive passes of $\mathrm{countingSort}_B(\mathrm{digit}_B(r, \cdot))$ for $r = 0, 1, \dots, d - 1$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Counting Sort Correctness and Stability]
+For any list $xs$ over $\alpha$ and key $k : \alpha \to \mathbb{N}$:
+\begin{enumerate}
+  \item $\mathrm{countingSort}_B(k, xs)$ is non-decreasing under $k$.
+  \item If $\forall x \in xs,\, k(x) < B$, then $\mathrm{countingSort}_B(k, xs)$ is a permutation of $xs$.
+  \item For every $v < B$, $\mathrm{filter}(k(\cdot) = v, \mathrm{countingSort}_B(k, xs)) = \mathrm{filter}(k(\cdot) = v, xs)$.
+\end{enumerate}
+\end{theorem}
+
+\begin{lemma}[Lexicographic Stability]
+If $xs$ is sorted by $k_1$ and $ys$ is a stable sort of $xs$ by $k_2$, then $ys$ is sorted under the lexicographic order $(k_2, k_1)$.
+\end{lemma}
+
+\begin{theorem}[LSD Radix Sort Correctness]
+For any base $B \ge 2$, digit count $d \in \mathbb{N}$, and list $xs$ of natural numbers:
+\begin{enumerate}
+  \item $\mathrm{radixSort}_{B,d}(xs)$ is a permutation of $xs$.
+  \item If $\forall x \in xs,\, x < B^d$, then $\mathrm{radixSort}_{B,d}(xs)$ is sorted in non-decreasing order.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Using the positional decomposition $x \bmod B^{r+1} = \mathrm{digit}_B(r, x) B^r + (x \bmod B^r)$ and the Lexicographic Stability Lemma, induction on $r$ shows that after $r$ passes the list is sorted by $x \bmod B^r$. Since $x < B^d$ implies $x \bmod B^d = x$, the output after $d$ passes is sorted by $\le$.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean 4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

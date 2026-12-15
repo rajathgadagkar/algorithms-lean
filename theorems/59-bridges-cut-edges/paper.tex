@@ -1,0 +1,46 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Bridges (Cut-Edges): Cycle Dichotomy and Tarjan's Low-Link Criterion\\A Machine-Checked Formalization in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We formalize the structural theory of bridges (cut-edges) in finite undirected simple graphs in pure Lean 4 with zero external dependencies. We prove the classical Bridge--Cycle Dichotomy (an edge is a bridge if and only if it lies on no simple cycle) via loop-erasure of walks, and establish the soundness of Tarjan's DFS low-link criterion ($\mathrm{low}(v) > \mathrm{disc}(u) \implies (u,v)$ is a bridge; Tarjan, 1974).
+\end{abstract}
+
+\section{Historical Background}
+Bridges characterize the 2-edge-connected components of undirected graphs. Tarjan (1974) showed that all bridges of a graph can be found in $O(V+E)$ time during a single depth-first search by comparing each child's low-link value $\mathrm{low}(v)$ against its parent's discovery time $\mathrm{disc}(u)$.
+
+\section{Definitions}
+\begin{definition}[Bridge and Simple Cycle]
+In a finite undirected simple graph $G = (\mathrm{Fin}\ n, \mathrm{adj})$, an edge $\{u, v\}$ is a \emph{bridge} if $u$ and $v$ are not mutually reachable in $G \setminus \{\{u, v\}\}$. A \emph{simple cycle} is a duplicate-free walk $c$ of length at least $3$ whose last vertex is adjacent to its first.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Bridge--Cycle Dichotomy]
+For every edge $\{u, v\}$ of $G$, $\{u, v\}$ is a bridge if and only if $\{u, v\}$ does not lie on any simple cycle of $G$.
+\end{theorem}
+\begin{proof}
+If $\{u, v\}$ is not a bridge, loop-erasure on a $u$-$v$ walk in $G \setminus \{\{u, v\}\}$ yields a simple path of length at least $3$ (by looplessness and absence of $\{u, v\}$), which closes via $(v, u)$ into a simple cycle containing $\{u, v\}$. Conversely, deleting $\{u, v\}$ from a simple cycle containing it leaves a $u$-$v$ walk in $G \setminus \{\{u, v\}\}$ because duplicate-freeness and length $\ge 3$ ensure $\{u, v\}$ appears only once on the cycle.
+\end{proof}
+
+\begin{theorem}[Tarjan Low-Link Soundness]
+Let $(u, v)$ be a DFS tree edge with subtree $S_v$ ($v \in S_v$, $u \notin S_v$) and discovery times $\mathrm{disc}$. If every non-tree edge $(x, y)$ leaving $S_v$ satisfies $\mathrm{low}_v \le \mathrm{disc}(y) \le \mathrm{disc}(u)$, and $\mathrm{low}_v > \mathrm{disc}(u)$, then $\{u, v\}$ is a bridge of $G$.
+\end{theorem}
+\begin{proof}
+The inequality $\mathrm{disc}(u) < \mathrm{low}_v$ rules out any non-tree edge crossing out of $S_v$. Thus in $G \setminus \{\{u, v\}\}$, every walk starting at $v \in S_v$ remains inside $S_v$ and cannot reach $u \notin S_v$.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean 4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean 4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}
