@@ -1,0 +1,56 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Horner's Method and Synthetic Division (Ruffini's Rule)\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of Horner's nested polynomial evaluation scheme, its ring-homomorphism properties, Ruffini's synthetic division algorithm, the Polynomial Remainder Theorem, and the Polynomial Factor Theorem over $\mathbb{Z}[x]$.
+\end{abstract}
+
+\section{Introduction}
+Horner's method (1819) evaluates a polynomial $p(x) = \sum_{k=0}^n a_k x^k$ in linear time via nested multiplication $a_0 + x(a_1 + x(\cdots))$. Simultaneously, Ruffini's rule (1804) records the intermediate accumulators as the coefficients of the quotient upon division by $(x - r)$, yielding constructive proofs of the Polynomial Remainder and Factor Theorems.
+
+\section{Formal Model}
+A polynomial $p \in \mathbb{Z}[x]$ is represented as a list of integer coefficients $[a_0, a_1, \dots, a_n]$ in ascending degree order. We define naive evaluation $\mathrm{evalNaive}(p, x) = \sum_k a_k x^k$, Horner evaluation $\mathrm{evalHorner}([], x) = 0$ and $\mathrm{evalHorner}(a :: ps, x) = a + x \cdot \mathrm{evalHorner}(ps, x)$, polynomial arithmetic ($\mathrm{polyAdd}$, $\mathrm{polyScale}$, $\mathrm{polyMul}$), and synthetic division $\mathrm{synDiv}(p, r) = (q, \mathrm{rem})$.
+
+\section{Main Results}
+
+\begin{theorem}[Horner Equivalence and Homomorphism]
+For all polynomials $p, q \in \mathbb{Z}[x]$ and $x \in \mathbb{Z}$:
+\[
+  \mathrm{evalHorner}(p, x) = \mathrm{evalNaive}(p, x),
+\]
+and $\mathrm{evalHorner}(\cdot, x)$ is a ring homomorphism with respect to polynomial addition, scalar multiplication, and convolution multiplication.
+\end{theorem}
+
+\begin{theorem}[Polynomial Remainder Theorem / Ruffini's Rule]
+For all $p \in \mathbb{Z}[x]$ and $r, x \in \mathbb{Z}$, $\mathrm{synDivRem}(p, r) = \mathrm{evalHorner}(p, r)$ and
+\[
+  \mathrm{evalHorner}(p, x) = (x - r)\,\mathrm{evalHorner}(\mathrm{synDivQuot}(p, r), x) + \mathrm{evalHorner}(p, r).
+\]
+\end{theorem}
+\begin{proof}
+By structural induction on $p = a :: ps$, expanding the inductive identity $a + x\bigl((x - r) Q(x) + R\bigr) = (x - r)(R + x Q(x)) + (a + r R)$.
+\end{proof}
+
+\begin{theorem}[Polynomial Factor Theorem]
+For all $p \in \mathbb{Z}[x]$ and $r \in \mathbb{Z}$,
+\[
+  \mathrm{evalHorner}(p, r) = 0 \iff \exists q \in \mathbb{Z}[x],\; \forall x \in \mathbb{Z},\; \mathrm{evalHorner}(p, x) = (x - r)\,\mathrm{evalHorner}(q, x).
+\]
+\end{theorem}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on the constructive Lean axioms \texttt{[propext, Quot.sound]} (with \texttt{evalHorner\_eq\_evalNaive} and \texttt{synDivRem\_eq\_evalHorner} using only \texttt{[propext]}).
+
+\end{document}

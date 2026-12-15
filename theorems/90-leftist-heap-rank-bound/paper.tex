@@ -1,0 +1,76 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Leftist Heap: Rank Property and $O(\log n)$ Right-Spine Merge Bound}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the structural invariants and logarithmic merge complexity of leftist heaps (Crane 1972; Knuth). Formalizing leftist min-heaps storing cached null-path lengths together with \texttt{merge}, \texttt{insert}, \texttt{deleteMin}, and an explicit step counter \texttt{mergeSteps}, we prove that \texttt{merge} preserves min-heap order, the leftist invariant, and element multiplicities; that every leftist heap satisfies $2^{\mathrm{rank}(t)} \le \mathrm{size}(t) + 1$; and that merging two leftist heaps performs at most $\mathrm{rank}(t_1) + \mathrm{rank}(t_2) + 1 = O(\log n_1 + \log n_2)$ steps.
+\end{abstract}
+
+\section{Introduction}
+A leftist heap is a mergeable priority queue implemented as a binary tree in which every node caches its \emph{rank} (null-path length, i.e., the distance to the nearest empty descendant) and maintains the invariant that the right child's rank never exceeds the left child's rank. This skews the tree so that the right spine is always shortest, enabling two heaps of sizes $n_1$ and $n_2$ to be merged in $O(\log n_1 + \log n_2)$ worst-case time by recursing solely along their right spines.
+
+\section{Definitions}
+\begin{definition}[Leftist Min-Heap and Operations]
+Let \texttt{LHeap} be the inductive type of binary trees with constructors \texttt{empty} and $\mathrm{node}(r, v, l, \mathit{ri})$. Define $\mathrm{rank}(\mathrm{empty}) = 0$, $\mathrm{rank}(\mathrm{node}(r, v, l, \mathit{ri})) = r$, and $\mathrm{size}$ and $\mathrm{count}(x, \cdot)$ structurally.
+\begin{itemize}
+    \item $\mathrm{IsHeap}(t)$ holds if at every $\mathrm{node}(r, v, l, \mathit{ri})$, all keys in $l$ and $\mathit{ri}$ are $\ge v$ and both subtrees satisfy $\mathrm{IsHeap}$.
+    \item $\mathrm{IsLeftist}(t)$ holds if at every $\mathrm{node}(r, v, l, \mathit{ri})$, $r = \mathrm{rank}(\mathit{ri}) + 1$, $\mathrm{rank}(\mathit{ri}) \le \mathrm{rank}(l)$, and both subtrees satisfy $\mathrm{IsLeftist}$.
+    \item $\mathrm{makeNode}(v, l, r)$ builds $\mathrm{node}(\mathrm{rank}(r) + 1, v, l, r)$ if $\mathrm{rank}(r) \le \mathrm{rank}(l)$ and swaps $l, r$ otherwise.
+    \item $\mathrm{merge}(t_1, t_2)$ recurses along the right child of the heap with smaller root key and rebuilds via $\mathrm{makeNode}$; $\mathrm{mergeSteps}(t_1, t_2)$ counts the number of recursive calls.
+\end{itemize}
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Leftist Rank Property]
+For every leftist heap $t$ satisfying $\mathrm{IsLeftist}(t)$,
+\[
+2^{\mathrm{rank}(t)} \le \mathrm{size}(t) + 1.
+\]
+\end{theorem}
+\begin{proof}
+By structural induction on $t$. For $t = \mathrm{empty}$, $2^0 = 1 \le 0 + 1$. For $t = \mathrm{node}(r, v, l, \mathit{ri})$, the leftist invariant gives $r = \mathrm{rank}(\mathit{ri}) + 1$ and $\mathrm{rank}(\mathit{ri}) \le \mathrm{rank}(l)$. By monotonicity of $2^{(\cdot)}$ and the induction hypotheses on $l$ and $\mathit{ri}$,
+\[
+2^r = 2^{\mathrm{rank}(\mathit{ri})} + 2^{\mathrm{rank}(\mathit{ri})} \le 2^{\mathrm{rank}(l)} + 2^{\mathrm{rank}(\mathit{ri})} \le (\mathrm{size}(l) + 1) + (\mathrm{size}(\mathit{ri}) + 1) = \mathrm{size}(t) + 1. \qedhere
+\]
+\end{proof}
+
+\begin{theorem}[Invariant and Multiset Preservation]
+If $t_1, t_2$ satisfy $\mathrm{IsLeftist}$ (resp.\ $\mathrm{IsHeap}$), then $\mathrm{merge}(t_1, t_2)$ satisfies $\mathrm{IsLeftist}$ (resp.\ $\mathrm{IsHeap}$). Furthermore, for every key $x \in \mathbb{N}$,
+\[
+\mathrm{count}(x, \mathrm{merge}(t_1, t_2)) = \mathrm{count}(x, t_1) + \mathrm{count}(x, t_2).
+\]
+Consequently, $\mathrm{insert}$ and $\mathrm{deleteMin}$ preserve both $\mathrm{IsLeftist}$ and $\mathrm{IsHeap}$ and update multiplicities accordingly.
+\end{theorem}
+\begin{proof}
+By well-founded induction on $\mathrm{size}(t_1) + \mathrm{size}(t_2)$. The smart constructor $\mathrm{makeNode}$ preserves $\mathrm{IsLeftist}$, lower bounds $\mathrm{AllGe}$, $\mathrm{IsHeap}$, and $\mathrm{count}$ in both branches. When merging two non-empty nodes with roots $v_1 \le v_2$, monotonicity of $\mathrm{AllGe}$ shows that every key in $t_2$ is $\ge v_1$, so the recursively merged right child remains $\ge v_1$.
+\end{proof}
+
+\begin{theorem}[Right-Spine Merge Step Bound]
+For any leftist heaps $t_1$ and $t_2$,
+\[
+\mathrm{mergeSteps}(t_1, t_2) \le \mathrm{rank}(t_1) + \mathrm{rank}(t_2) + 1
+\]
+and therefore
+\[
+2^{\mathrm{mergeSteps}(t_1, t_2) - 1} \le (\mathrm{size}(t_1) + 1)(\mathrm{size}(t_2) + 1).
+\]
+\end{theorem}
+\begin{proof}
+By induction on $\mathrm{size}(t_1) + \mathrm{size}(t_2)$. If either heap is empty, $\mathrm{mergeSteps}(t_1, t_2) = 1 \le \mathrm{rank}(t_1) + \mathrm{rank}(t_2) + 1$. For two non-empty leftist nodes, each recursive call replaces either $t_1$ by its right child $\mathit{ri}_1$ (with $\mathrm{rank}(t_1) = \mathrm{rank}(\mathit{ri}_1) + 1$) or $t_2$ by $\mathit{ri}_2$ (with $\mathrm{rank}(t_2) = \mathrm{rank}(\mathit{ri}_2) + 1$), strictly decreasing $\mathrm{rank}(t_1) + \mathrm{rank}(t_2)$ by $1$ per step. Combining the resulting linear rank bound with Theorem~1 yields $2^{\mathrm{mergeSteps}(t_1, t_2) - 1} \le 2^{\mathrm{rank}(t_1)} \cdot 2^{\mathrm{rank}(t_2)} \le (\mathrm{size}(t_1) + 1)(\mathrm{size}(t_2) + 1)$.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.LeftistHeap}, with zero external dependencies and only standard Lean core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

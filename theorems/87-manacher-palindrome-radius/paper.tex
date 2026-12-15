@@ -1,0 +1,60 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Manacher's Algorithm: Palindrome-Box Symmetry and Linear-Time Mirroring}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the mirror-symmetry invariants underlying Manacher's linear-time palindrome algorithm (1975). Over any alphabet with decidable equality, we formalize palindrome radii $\mathrm{IsPalRad}(s, c, r)$, the maximal radius function $\mathrm{palRad}(s, c)$, and palindrome boxes $(C, R)$, proving both the mirror lower bound $\mathrm{palRad}(s, i) \ge \min(\mathrm{palRad}(s, 2C - i), R - i)$ and the interior exact-equality theorem showing that zero character comparisons are needed whenever $\mathrm{palRad}(s, 2C - i) < R - i$.
+\end{abstract}
+
+\section{Introduction}
+Computing the maximal palindrome radius centered at every position of a string $s$ of length $n$ naively takes $O(n^2)$ time. Manacher's algorithm reduces this to $O(n)$ by maintaining a rightmost palindrome box $(C, R)$ centered at $C$ with right endpoint $R$. For each subsequent center $i \in (C, R]$, reflective symmetry across $C$ relates the palindrome around $i$ to the already-computed palindrome around its mirror $i' = 2C - i$.
+
+\section{Definitions}
+\begin{definition}[Character Match, Palindrome Radius, and Palindrome Box]
+For $s \in \alpha^*$ and $i, j \in \mathbb{N}$, write $\mathrm{CharMatch}(s, i, j)$ if $\exists a \in \alpha,\; s[i]? = \mathrm{some}\,a \land s[j]? = \mathrm{some}\,a$.
+\begin{itemize}
+    \item $\mathrm{IsPalRad}(s, c, r)$ holds if $r \le c$ and $\mathrm{CharMatch}(s, c - d, c + d)$ holds for all $d \le r$.
+    \item $\mathrm{palRad}(s, c)$ is the unique maximal $r \in \mathbb{N}$ satisfying $\mathrm{IsPalRad}(s, c, r)$ when $c < |s|$.
+    \item $\mathrm{IsPalBox}(s, C, R)$ holds if $C \le R$ and $\mathrm{IsPalRad}(s, C, R - C)$.
+\end{itemize}
+\end{definition}
+
+\section{Main Theorems}
+\begin{lemma}[Box Mirror Equivalence]
+Suppose $\mathrm{IsPalBox}(s, C, R)$, $C < i \le R$, and let $i' = 2C - i$. Then for every $d \le R - i$,
+\[
+\mathrm{CharMatch}(s, i - d, i + d) \iff \mathrm{CharMatch}(s, i' - d, i' + d).
+\]
+\end{lemma}
+\begin{proof}
+Since $R - C \le C$ and $d \le R - i$, both $i + d$ and $i - d$ lie in $[2C - R, R]$. By $\mathrm{IsPalRad}(s, C, R - C)$, every $k \in [2C - R, R]$ satisfies $\mathrm{CharMatch}(s, k, 2C - k)$. Applying this at $k = i + d$ (whose mirror is $i' - d$) and $k = i - d$ (whose mirror is $i' + d$), symmetry and transitivity of $\mathrm{CharMatch}$ yield the stated equivalence.
+\end{proof}
+
+\begin{theorem}[Manacher Mirror Symmetry and Interior Exact Equality]
+Suppose $\mathrm{IsPalBox}(s, C, R)$, $C < i \le R$, and $i' = 2C - i$. Then:
+\begin{enumerate}
+    \item $\min\bigl(\mathrm{palRad}(s, i'),\; R - i\bigr) \le \mathrm{palRad}(s, i)$.
+    \item If $\mathrm{palRad}(s, i') < R - i$, then $\mathrm{palRad}(s, i) = \mathrm{palRad}(s, i')$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), let $r = \min(\mathrm{palRad}(s, i'), R - i)$. For any $d \le r$, we have $d \le \mathrm{palRad}(s, i')$ and $d \le R - i$, so $\mathrm{CharMatch}(s, i' - d, i' + d)$ holds and Lemma~1 transfers it to $\mathrm{CharMatch}(s, i - d, i + d)$. Since $r \le R - i \le C < i$, this establishes $\mathrm{IsPalRad}(s, i, r)$ and hence $r \le \mathrm{palRad}(s, i)$.
+
+For (2), let $r = \mathrm{palRad}(s, i') < R - i$. Part (1) gives $r \le \mathrm{palRad}(s, i)$. For the converse, suppose $\mathrm{IsPalRad}(s, i, r + 1)$ held. Then $\mathrm{CharMatch}(s, i - (r + 1), i + (r + 1))$ holds; since $r + 1 \le R - i \le 2C - i = i'$, Lemma~1 yields $\mathrm{CharMatch}(s, i' - (r + 1), i' + (r + 1))$, which extends $\mathrm{IsPalRad}(s, i', r)$ to $\mathrm{IsPalRad}(s, i', r + 1)$, contradicting the maximality of $r = \mathrm{palRad}(s, i')$. Thus $\mathrm{palRad}(s, i) \le r$, proving equality.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.Manacher}, with zero external dependencies and only standard Lean core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

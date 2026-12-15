@@ -1,0 +1,61 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Stein's Binary GCD Algorithm: Shift-Subtract Correctness\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of Josef Stein's 1967 binary greatest common divisor algorithm. Using only parity checks, halving, doubling, and subtraction, we verify well-founded termination on $a + b$ and prove exact equivalence with $\gcd(a, b)$ together with the universal greatest-common-divisor characterization.
+\end{abstract}
+
+\section{Introduction}
+Stein's binary GCD algorithm computes $\gcd(a, b)$ without general integer division, replacing remainder steps by bit-shifts and subtractions. Its correctness rests on four elementary divisibility identities for even and odd natural numbers.
+
+\section{Formal Model}
+We define $\mathrm{steinGcd} : \mathbb{N} \to \mathbb{N} \to \mathbb{N}$ by well-founded recursion on $a + b$:
+\[
+  \mathrm{steinGcd}(a, b) = \begin{cases}
+    b & \text{if } a = 0,\\
+    a & \text{if } b = 0,\\
+    2\,\mathrm{steinGcd}(a/2, b/2) & \text{if } 2 \mid a \text{ and } 2 \mid b,\\
+    \mathrm{steinGcd}(a/2, b) & \text{if } 2 \mid a \text{ and } 2 \nmid b,\\
+    \mathrm{steinGcd}(a, b/2) & \text{if } 2 \nmid a \text{ and } 2 \mid b,\\
+    \mathrm{steinGcd}(a, (b-a)/2) & \text{if } 2 \nmid a,\, 2 \nmid b,\, a \le b,\\
+    \mathrm{steinGcd}((a-b)/2, b) & \text{otherwise.}
+  \end{cases}
+\]
+
+\section{Main Results}
+
+\begin{lemma}[Binary GCD Invariants]
+For all $a, b \in \mathbb{N}$:
+\begin{enumerate}
+  \item $\gcd(2a, 2b) = 2\gcd(a, b)$;
+  \item if $b$ is odd then $\gcd(2a, b) = \gcd(a, b)$, and symmetrically if $a$ is odd then $\gcd(a, 2b) = \gcd(a, b)$;
+  \item if $a \le b$ then $\gcd(a, b - a) = \gcd(a, b)$, and if $b \le a$ then $\gcd(a - b, b) = \gcd(a, b)$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+Each identity follows by antisymmetry of divisibility, using the fact that any odd divisor of $2a$ divides $a$.
+\end{proof}
+
+\begin{theorem}[Correctness and Universal Property of Stein's Algorithm]
+For all $a, b \in \mathbb{N}$, $\mathrm{steinGcd}(a, b) = \gcd(a, b)$. Consequently, $\mathrm{steinGcd}(a, b) \mid a$, $\mathrm{steinGcd}(a, b) \mid b$, and for every $d \in \mathbb{N}$, $d \mid a \land d \mid b \implies d \mid \mathrm{steinGcd}(a, b)$.
+\end{theorem}
+\begin{proof}
+By strong induction on $n \ge a + b$. The base cases $a = 0$ and $b = 0$ are immediate. In each recursive branch, the sum of arguments strictly decreases and the inductive hypothesis combines with the corresponding binary GCD invariant (for two odd inputs, their difference is even, so subtraction and halving compose).
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

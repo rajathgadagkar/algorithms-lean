@@ -1,0 +1,58 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+
+\title{Reservoir Sampling: Exact Uniform $k/n$ Inclusion Invariant\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the exact uniformity invariant for $k$-element Reservoir Sampling (Waterman, Knuth, Vitter 1985). Using a custom exact non-negative rational type \texttt{NNRat}, we prove that after $n \ge k \ge 1$ stream elements, every item $i < n$ resides in the reservoir with exact probability $k/n$, together with the $k=1$ specialization and exact symmetry across all items.
+\end{abstract}
+
+\section{Introduction}
+Reservoir sampling maintains a uniform $k$-element sample from a data stream of unknown length $n \ge k$ in a single pass with $O(k)$ space. After filling the reservoir with the first $k$ items, the $t$-th item ($t > k$) is accepted with probability $k/t$ and evicts a uniformly chosen existing slot with probability $1/k$.
+
+\section{Formal Model}
+Exact non-negative rationals \texttt{NNRat} are pairs $(a, b) \in \mathbb{N} \times \mathbb{N}_{>0}$ equipped with cross-multiplied equivalence $(a,b) \equiv (c,d) \iff ad = cb$, exact addition, exact multiplication, and probability complement $1 - p$. For $k \ge 1$, the inclusion probability $P_k(n, i)$ of 0-indexed item $i$ after $n$ arrivals is $1$ for $i < n \le k$, $k/(n+1)$ when $i = n \ge k$, $P_k(n, i) \cdot \bigl(1 - \frac{k}{n+1}\cdot\frac{1}{k}\bigr)$ when $i < n$ and $n + 1 > k$, and $0$ otherwise.
+
+\section{Main Results}
+
+\begin{lemma}[Survival Probability Identity]
+For all integers $1 \le k \le t$,
+\[
+  1 - \frac{k}{t} \cdot \frac{1}{k} = \frac{t - 1}{t}.
+\]
+\end{lemma}
+\begin{proof}
+Direct cross-multiplication gives $(tk - k)t = ((t-1)k)t = (t-1)(tk)$.
+\end{proof}
+
+\begin{theorem}[General $k$-Reservoir Uniformity]
+For all $k \ge 1$, all $n \ge k$, and every $i < n$,
+\[
+  P_k(n, i) = \frac{k}{n}.
+\]
+\end{theorem}
+\begin{proof}
+By induction on $n \ge k$. In the base case $n = k$, every $i < k$ has probability $1 = k/k$. For the inductive step from $m \ge k$ to $m + 1$, the newly arrived item $i = m$ is selected with probability $k/(m+1)$, while any prior item $i < m$ survives with probability
+\[
+  P_k(m, i) \cdot \left(1 - \frac{k}{m+1}\cdot\frac{1}{k}\right) = \frac{k}{m} \cdot \frac{m}{m+1} = \frac{k}{m+1}. \qedhere
+\]
+\end{proof}
+
+\begin{corollary}[$1$-Reservoir Uniformity and Symmetry]
+For $k = 1$ and $n \ge 1$, every item $i < n$ has inclusion probability $1/n$. More generally, for all $1 \le k \le n$ and all $i, j < n$, $P_k(n, i) = P_k(n, j)$.
+\end{corollary}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. The survival identity depends only on \texttt{[propext]}, and the uniformity theorems depend only on the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

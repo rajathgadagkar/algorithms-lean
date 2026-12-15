@@ -1,0 +1,80 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Bloom Filters: Zero False Negatives, Union Homomorphism, and Bit Saturation Bound}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the fundamental deterministic properties of Bloom filters (Bloom, 1970). For a $k$-hash Bloom filter of $m$ bits, we prove four core guarantees: (1) zero false negatives, (2) monotonicity under insertions, (3) union homomorphism under list concatenation and bitwise OR, and (4) the bit saturation bound $\mathrm{bitCount}(\mathrm{insertAll}(h, xs)) \le \min(m, k \cdot |xs|)$.
+\end{abstract}
+
+\section{Introduction}
+A Bloom filter represents a finite set of keys using an $m$-bit array and $k$ hash functions $h_0, \dots, h_{k-1} : \alpha \to \mathrm{Fin}\,m$. Inserting a key $x$ sets the $k$ bits $h_j(x)$, and querying $x$ checks whether all $k$ bits are set. Although hash collisions can yield false positives, Bloom filters satisfy exact algebraic and combinatorial invariants that underpin their use in databases, networking, and distributed systems.
+
+\section{Definitions}
+\begin{definition}[Bloom Filter Operations]
+A Bloom filter of size $m$ is a function $\mathrm{bf} : \mathrm{Fin}\,m \to \mathrm{Bool}$. Let $h : \mathrm{Fin}\,k \to \alpha \to \mathrm{Fin}\,m$.
+\begin{itemize}
+    \item $\mathrm{empty}_m(b) = \mathrm{false}$ for all $b \in \mathrm{Fin}\,m$.
+    \item $\mathrm{insert}(h, \mathrm{bf}, x)$ sets bit $h_j(x)$ to $\mathrm{true}$ for each $j \in \mathrm{Fin}\,k$, leaving all other bits unchanged.
+    \item $\mathrm{insertAll}(h, xs)$ folds $\mathrm{insert}(h)$ over $xs$ starting from $\mathrm{empty}_m$.
+    \item $\mathrm{query}(h, \mathrm{bf}, x) = \mathrm{true} \iff \forall j \in \mathrm{Fin}\,k,\; \mathrm{bf}(h_j(x)) = \mathrm{true}$.
+    \item $\mathrm{union}(\mathrm{bf}_1, \mathrm{bf}_2)(b) = \mathrm{bf}_1(b) \lor \mathrm{bf}_2(b)$, and $\mathrm{bitCount}(\mathrm{bf}) = |\{b \in \mathrm{Fin}\,m : \mathrm{bf}(b) = \mathrm{true}\}|$.
+\end{itemize}
+\end{definition}
+
+\section{Main Theorems}
+\begin{lemma}[Exact Bit Characterization]
+For any list $xs \in \alpha^*$ and any bit index $b \in \mathrm{Fin}\,m$,
+\[
+\mathrm{insertAll}(h, xs)(b) = \mathrm{true} \iff \exists x \in xs,\; \exists j \in \mathrm{Fin}\,k,\; h_j(x) = b.
+\]
+\end{lemma}
+\begin{proof}
+By structural induction on the number of hashes $r$ in $\mathrm{insertHashes}$, inserting a single element $x$ sets bit $b$ iff $b$ was already set or $\exists j,\, h_j(x) = b$. Structural induction on $xs$ starting from $\mathrm{empty}_m$ yields the equivalence.
+\end{proof}
+
+\begin{theorem}[Zero False Negatives and Monotonicity]
+\begin{enumerate}
+    \item If $x \in xs$, then $\mathrm{query}(h, \mathrm{insertAll}(h, xs), x) = \mathrm{true}$.
+    \item If $\mathrm{query}(h, \mathrm{bf}, x) = \mathrm{true}$, then $\mathrm{query}(h, \mathrm{insert}(h, \mathrm{bf}, y), x) = \mathrm{true}$ for any $y$, and similarly after folding any list $ys$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), for each $j \in \mathrm{Fin}\,k$ the witness $(x, j)$ shows $\mathrm{insertAll}(h, xs)(h_j(x)) = \mathrm{true}$ by Lemma~1. For (2), every bit set in $\mathrm{bf}$ remains set after $\mathrm{insert}$ (and hence after folding $\mathrm{insert}$), so all $k$ bits $h_j(x)$ remain $\mathrm{true}$.
+\end{proof}
+
+\begin{theorem}[Union Homomorphism]
+For all lists $xs, ys \in \alpha^*$,
+\[
+\mathrm{insertAll}(h, xs \mathbin{\Vert} ys) = \mathrm{union}\bigl(\mathrm{insertAll}(h, xs),\, \mathrm{insertAll}(h, ys)\bigr).
+\]
+Moreover, if $\mathrm{query}(h, \mathrm{bf}_1, x) = \mathrm{true}$ or $\mathrm{query}(h, \mathrm{bf}_2, x) = \mathrm{true}$, then $\mathrm{query}(h, \mathrm{union}(\mathrm{bf}_1, \mathrm{bf}_2), x) = \mathrm{true}$.
+\end{theorem}
+\begin{proof}
+By function extensionality and Lemma~1, bit $b$ is set in $\mathrm{insertAll}(h, xs \mathbin{\Vert} ys)$ iff some $x \in xs \mathbin{\Vert} ys$ hashes to $b$, which holds iff either some $x \in xs$ or some $x \in ys$ hashes to $b$. Query soundness follows immediately from bitwise monotonicity.
+\end{proof}
+
+\begin{theorem}[Bit Saturation Bound]
+For every list $xs \in \alpha^*$,
+\[
+\mathrm{bitCount}\bigl(\mathrm{insertAll}(h, xs)\bigr) \le \min\bigl(m,\; k \cdot |xs|\bigr).
+\]
+\end{theorem}
+\begin{proof}
+Setting a single bit increases $\mathrm{bitCount}$ by at most $1$, so inserting one element with $k$ hashes increases $\mathrm{bitCount}$ by at most $k$. By induction on $xs$ from $\mathrm{bitCount}(\mathrm{empty}_m) = 0$, we obtain $\mathrm{bitCount}(\mathrm{insertAll}(h, xs)) \le k \cdot |xs|$. Since the filter has only $m$ bits, $\mathrm{bitCount}(\mathrm{bf}) \le m$ always holds, giving the combined minimum bound.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.BloomFilter}, with zero external dependencies and only standard Lean core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

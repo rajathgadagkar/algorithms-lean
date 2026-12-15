@@ -1,0 +1,44 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Lowest Common Ancestor and Binary Lifting Jump Pointers:\\Logarithmic Ancestor Lifting and LCA Correctness in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained formalization of binary lifting jump pointers and logarithmic-time Lowest Common Ancestor (LCA) queries on rooted trees (Bender--Farach-Colton 2000) in pure Lean~4 with zero external dependencies. Representing rooted trees on $\mathrm{Fin}\ n$ via parent and depth maps, we prove that the power-of-two jump table satisfies $\mathrm{up}(k, v) = \mathrm{parent}^{[2^k]}(v)$, that arbitrary-distance lifting $\mathrm{liftBy}(d, v)$ computes $\mathrm{parent}^{[d]}(v)$ in at most $\mathrm{bitLength}(d)$ jumps, and that $\mathrm{lcaLift}(u, v)$ returns the unique lowest common ancestor of $u$ and $v$.
+\end{abstract}
+
+\section{Historical Background}
+Following linear-time preprocessing results for Lowest Common Ancestor queries by Harel and Tarjan (1984) and Schieber and Vishkin (1988), Bender and Farach-Colton (2000) simplified LCA query structures into practical algorithms. Binary lifting precomputes $2^k$-th ancestor pointers $\mathrm{up}(k, v)$ for $0 \le k \le \lfloor \log_2 n \rfloor$, enabling both $d$-step ancestor queries and LCA queries in $O(\log n)$ jumps.
+
+\section{Definitions}
+\begin{definition}[Rooted Tree, Ancestors, LCA, and Binary Lifting]
+A \emph{rooted tree} $T$ on $\mathrm{Fin}\ n$ specifies $\mathrm{root} \in \mathrm{Fin}\ n$, $\mathrm{parent} : \mathrm{Fin}\ n \to \mathrm{Fin}\ n$, and $\mathrm{depth} : \mathrm{Fin}\ n \to \mathbb{N}$ satisfying $\mathrm{parent}(\mathrm{root}) = \mathrm{root}$, $\mathrm{depth}(\mathrm{root}) = 0$, and $\mathrm{depth}(\mathrm{parent}(v)) + 1 = \mathrm{depth}(v)$ for all $v \ne \mathrm{root}$. We write $\mathrm{IsAnc}\ T\ a\ v$ if $\exists k,\ \mathrm{parent}^{[k]}(v) = a$, and $\mathrm{IsLCA}\ T\ l\ u\ v$ if $l$ is a common ancestor of $u, v$ such that every common ancestor $c$ of $u, v$ satisfies $\mathrm{IsAnc}\ T\ c\ l$. The jump table is defined by $\mathrm{up}(0, v) = \mathrm{parent}(v)$ and $\mathrm{up}(k+1, v) = \mathrm{up}(k, \mathrm{up}(k, v))$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Binary Lifting Identities and LCA Correctness]
+Let $T$ be a rooted tree on $\mathrm{Fin}\ n$.
+\begin{enumerate}
+  \item \textbf{Jump Table Identity (\texttt{up\_eq\_iterParent}):} For all $k \in \mathbb{N}$ and $v \in \mathrm{Fin}\ n$, $\mathrm{up}\ T\ k\ v = \mathrm{parent}^{[2^k]}(v)$.
+  \item \textbf{Arbitrary Lifting \& Jump Bound (\texttt{liftBy\_eq\_iterParent}, \texttt{liftJumps\_le\_bitLength}):} For all $d \in \mathbb{N}$ and $v \in \mathrm{Fin}\ n$, $\mathrm{liftBy}\ T\ d\ v = \mathrm{parent}^{[d]}(v)$, performing $\mathrm{liftJumps}(d) \le \mathrm{bitLength}(d)$ table jumps.
+  \item \textbf{LCA Correctness (\texttt{lcaLift\_isLCA}):} For all $u, v \in \mathrm{Fin}\ n$, $\mathrm{IsLCA}\ T\ (\mathrm{lcaLift}\ T\ u\ v)\ u\ v$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), induction on $k$ composes $\mathrm{parent}^{[2^k]} \circ \mathrm{parent}^{[2^k]} = \mathrm{parent}^{[2^{k+1}]}$. For (2), strong induction on $d$ shows $\mathrm{liftByAux}\ T\ k\ d\ v = \mathrm{parent}^{[d \cdot 2^k]}(v)$ by parity decomposition $d = 2(d/2) + (d \bmod 2)$, with at most one jump per binary digit. For (3), equalizing depths with $\mathrm{liftBy}$ yields equal-depth nodes $(u', v')$ with the exact same common ancestors as $(u, v)$. If $u' = v'$, that node is the LCA. Otherwise $u' \ne v'$ and $\mathrm{depth}(u') < 2^K$ for $K = \mathrm{bitLength}(\mathrm{depth}(u'))$, so $\mathrm{parent}^{[2^K]}(u') = \mathrm{root} = \mathrm{parent}^{[2^K]}(v')$. By induction on $k$, the descending loop maintains equal depth, $u \ne v$, and $\mathrm{parent}^{[2^k]}(u) = \mathrm{parent}^{[2^k]}(v)$ while preserving all common ancestors whenever both pointers jump by $2^k$; at $k = 0$, $\mathrm{parent}(u) = \mathrm{parent}(v)$ is the exact LCA.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean~4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean~4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

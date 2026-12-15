@@ -1,0 +1,61 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+
+\title{Shoelace Formula and 2D Polygon Signed Area\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the Shoelace Formula for 2D lattice polygons (Meister 1769; Gauss 1795). Working entirely over exact integers, we prove translation invariance, orientation reversal, exact agreement with the triangle orientation determinant, and chord-splitting additivity under polygon triangulation.
+\end{abstract}
+
+\section{Introduction}
+The Shoelace (or Surveyor's) formula computes twice the signed area of a 2D polygon $P = [p_0, \dots, p_{n-1}]$ as the cyclic cross-product sum $\sum_{i=0}^{n-1} (p_i \times p_{i+1})$ with $p_n = p_0$. Together with chord-splitting additivity, this characterizes signed area uniquely from the triangle orientation determinant.
+
+\section{Formal Model}
+For points $a = (a_x, a_y)$ and $b = (b_x, b_y)$ in $\mathbb{Z}^2$, define $a \times b = a_x b_y - a_y b_x$ and $\mathrm{orient}(a, b, c) = (b_x - a_x)(c_y - a_y) - (b_y - a_y)(c_x - a_x)$. Let $\mathrm{chainSum}$ sum $p_i \times p_{i+1}$ along an open polygonal chain, and define $\mathrm{shoelace2}([] ) = 0$ and $\mathrm{shoelace2}(p :: \mathrm{rest}) = \mathrm{chainSum}((p :: \mathrm{rest}) \mathbin{+\!+} [p])$.
+
+\section{Main Results}
+
+\begin{theorem}[Translation Invariance]
+For every translation vector $t \in \mathbb{Z}^2$ and every polygon $P$,
+\[
+  \mathrm{shoelace2}(P + t) = \mathrm{shoelace2}(P).
+\]
+\end{theorem}
+\begin{proof}
+Each edge satisfies $(a+t) \times (b+t) = (a \times b) + (t \times b) - (t \times a)$. Along a closed chain starting and ending at $p$, the boundary terms $t \times p$ and $-t \times p$ telescope to zero.
+\end{proof}
+
+\begin{theorem}[Orientation Reversal]
+For every polygon $P$, $\mathrm{shoelace2}(\mathrm{reverse}(P)) = -\mathrm{shoelace2}(P)$.
+\end{theorem}
+\begin{proof}
+Reversing an open chain negates its chain sum by antisymmetry $b \times a = -(a \times b)$; combining this with cyclic shift invariance $\mathrm{shoelace2}(\mathrm{xs} \mathbin{+\!+} [p]) = \mathrm{shoelace2}(p :: \mathrm{xs})$ yields the result.
+\end{proof}
+
+\begin{theorem}[Triangle Formula]
+For all $a, b, c \in \mathbb{Z}^2$, $\mathrm{shoelace2}([a, b, c]) = \mathrm{orient}(a, b, c)$.
+\end{theorem}
+
+\begin{theorem}[Chord-Splitting / Triangulation Additivity]
+For all vertices $u, v \in \mathbb{Z}^2$ and vertex lists $M_1, M_2$,
+\[
+  \mathrm{shoelace2}(u :: M_1 \mathbin{+\!+} v :: M_2) = \mathrm{shoelace2}(u :: M_1 \mathbin{+\!+} [v]) + \mathrm{shoelace2}(v :: M_2 \mathbin{+\!+} [u]).
+\]
+\end{theorem}
+\begin{proof}
+Splitting the closed chain at $v$ separates the boundary into the two open chains from $u$ to $v$ and from $v$ to $u$. Closing the two sub-polygons adds $(v \times u) + (u \times v) = 0$.
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All four main theorems depend only on the constructive Lean axioms \texttt{[propext, Quot.sound]}.
+
+\end{document}

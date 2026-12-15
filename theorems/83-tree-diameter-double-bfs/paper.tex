@@ -1,0 +1,46 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Tree Diameter via Two-Sweep Farthest-Node Search:\\A Formal Proof via Buneman's Four-Point Condition in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained formalization of the two-sweep (double-BFS) tree diameter algorithm (Handler 1973) in pure Lean~4 with zero external dependencies. Defining finite trees on $\mathrm{Fin}\ n$ as connected acyclic simple graphs, we prove uniqueness of simple paths, construct the tree metric $d(u, v)$, prove the tree median lemma and Buneman's four-point (0-hyperbolicity) inequality, and deduce that any vertex $u$ maximizing $d(r, u)$ from an arbitrary root $r$ is an endpoint of a diametral path, so a second sweep from $u$ recovers the exact diameter.
+\end{abstract}
+
+\section{Historical Background}
+Handler (1973) proved that the diameter of any undirected tree can be found in linear time by two farthest-vertex sweeps: first find a vertex $u$ maximizing distance from an arbitrary starting vertex $r$, then find a vertex $v$ maximizing distance from $u$; the resulting distance $d(u, v)$ equals the tree diameter $\mathrm{diam}(T)$.
+
+\section{Definitions}
+\begin{definition}[Finite Tree, Tree Distance, Eccentricity, and Diameter]
+A \emph{tree} $T$ on $\mathrm{Fin}\ n$ is a connected simple undirected graph with no simple cycle of length $\ge 3$ (\texttt{Acyclic}). Between any two vertices $u, v \in \mathrm{Fin}\ n$, the unique simple path length defines $d(u, v) = \mathrm{dist}\ T\ u\ v$. The eccentricity of $u$ is $\mathrm{ecc}(u) = \max_{v \in \mathrm{Fin}\ n} d(u, v)$, and the diameter is $\mathrm{diam}(T) = \max_{u \in \mathrm{Fin}\ n} \mathrm{ecc}(u)$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Unique Simple Paths, Four-Point Condition, and Double-Sweep Diameter]
+Let $T$ be a finite tree on $\mathrm{Fin}\ n$.
+\begin{enumerate}
+  \item \textbf{Unique Simple Paths (\texttt{unique\_simple\_walk}):} Between any $u, v \in \mathrm{Fin}\ n$ there is a unique simple walk, whose length equals the shortest-path distance $d(u, v)$.
+  \item \textbf{Tree Median (\texttt{tree\_median}):} For any $a, b, c \in \mathrm{Fin}\ n$, there exists $m$ on the path $a \leadsto b$ satisfying $d(a,b)=d(a,m)+d(m,b)$, $d(a,c)=d(a,m)+d(m,c)$, and $d(b,c)=d(b,m)+d(m,c)$.
+  \item \textbf{Buneman Four-Point Condition (\texttt{tree\_four\_point}):} For all $a, b, c, d \in \mathrm{Fin}\ n$,
+  \[d(a, b) + d(c, d) \le \max\big(d(a, c) + d(b, d),\ d(a, d) + d(b, c)\big).\]
+  \item \textbf{Double-Sweep Diameter (\texttt{double\_sweep\_diameter}, \texttt{doubleSweepDiameter\_eq\_diameter}):} If $u$ maximizes $d(r, \cdot)$ from any $r \in \mathrm{Fin}\ n$, then $\mathrm{ecc}(u) = \mathrm{diam}(T)$ and $\exists v,\ d(u, v) = \mathrm{diam}(T)$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), two diverging simple walks between $u$ and $v$ must reconverge at a first common vertex $w$, forming a simple cycle of length $\ge 3$, contradicting acyclicity. For (2), taking $m$ to be the last vertex of $P(a, b)$ lying on $P(a, c)$ ensures the suffixes $m \leadsto b$ and $m \leadsto c$ intersect only at $m$, so concatenating them gives the unique simple path $P(b, c)$. For (3), the medians $m_1$ of $(a,b,c)$ and $m_2$ of $(a,b,d)$ both lie on $P(a, b)$ and are therefore linearly ordered; applying the triangle inequality along $c \leadsto m_1 \leadsto m_2 \leadsto d$ (or $c \leadsto m_2 \leadsto m_1 \leadsto d$) yields the four-point bound. For (4), let $(x, y)$ be a diametral pair with $d(x, y) = \mathrm{diam}(T)$. By (3), $d(r, u) + d(x, y) \le \max(d(r, x) + d(u, y), d(r, y) + d(u, x))$. Since $d(r, x) \le d(r, u)$ and $d(r, y) \le d(r, u)$, either $d(x, y) \le d(u, y)$ or $d(x, y) \le d(u, x)$, proving $\mathrm{ecc}(u) = \mathrm{diam}(T)$.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean~4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean~4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

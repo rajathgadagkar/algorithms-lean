@@ -1,0 +1,46 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Bor\r{u}vka's Minimum Spanning Tree Algorithm:\\Parallel Safe-Edge Halving and Logarithmic Convergence in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained formalization of Bor\r{u}vka's parallel minimum spanning tree algorithm (Bor\r{u}vka 1926) in pure Lean~4 with zero external dependencies. Representing weighted undirected graphs on $\mathrm{Fin}\ n$ with distinct edge weights, we prove the unique-MST safe-edge theorem, parallel round safety and acyclicity, strict halving of connected components per round via fiber double counting, and convergence to the unique MST in at most $\lfloor \log_2 n \rfloor$ rounds.
+\end{abstract}
+
+\section{Historical Background}
+Otakar Bor\r{u}vka (1926) published the earliest known algorithm for minimum spanning trees while optimizing the electrical distribution network of Moravia. Unlike sequential edge-by-edge algorithms, Bor\r{u}vka's algorithm executes in parallel rounds: each connected component simultaneously selects its minimum-weight outgoing edge and merges into a larger component, guaranteeing logarithmic round complexity.
+
+\section{Definitions}
+\begin{definition}[Component Representatives and Bor\r{u}vka Round]
+Let $G$ be a connected weighted undirected graph on $\mathrm{Fin}\ n$ with distinct edge weights. For any forest $F \subseteq G$, let $\mathrm{compRep}\ F\ v$ be the minimum vertex reachable from $v$ in $F$, $\mathrm{compReps}\ F$ be the duplicate-free list of fixed points of $\mathrm{compRep}\ F$, and $\mathrm{numComponents}\ F = |\mathrm{compReps}\ F|$. One parallel round $\mathrm{boruvkaRound}\ G\ F$ adds to $F$ (with deduplication) the minimum-weight outgoing edge $\mathrm{cheapestEdge}\ G\ F\ r$ for every $r \in \mathrm{compReps}\ F$. Iterating $k$ rounds from the empty forest defines $\mathrm{boruvkaIter}\ G\ k\ []$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Parallel Safety, Component Halving, and Logarithmic Convergence]
+Let $G$ be a connected weighted undirected graph on $\mathrm{Fin}\ n$ satisfying \texttt{DistinctWeights G}, and let $T$ be an MST of $G$.
+\begin{enumerate}
+  \item \textbf{Unique-MST Safe Edge (\texttt{unique\_mst\_safe\_edge}):} Every minimum-weight edge crossing any cut $(S, V \setminus S)$ belongs to $T$.
+  \item \textbf{Parallel Round Safety \& Acyclicity (\texttt{boruvkaRound\_subset\_mst}, \texttt{boruvkaRound\_isForest}):} If $F \subseteq T$, then $\mathrm{boruvkaRound}\ G\ F \subseteq T$ and $\mathrm{boruvkaRound}\ G\ F$ is an acyclic forest.
+  \item \textbf{Component Halving (\texttt{boruvkaRound\_halves\_components}):} Whenever $\mathrm{numComponents}\ F \ge 2$,
+  \[2 \cdot \mathrm{numComponents}(\mathrm{boruvkaRound}\ G\ F) \le \mathrm{numComponents}\ F.\]
+  \item \textbf{Logarithmic Convergence (\texttt{boruvkaIter\_reaches\_mst}):} For every $k$ with $n < 2^{k+1}$, $\mathrm{boruvkaIter}\ G\ k\ []$ is an MST of $G$ with the exact same edge set as $T$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For (1), if a minimum-weight cut-crossing edge $e \notin T$, forest cut-exchange yields $f \in T$ crossing the same cut; distinct weights imply $e.w < f.w$, contradicting optimality of $T$. For (2), every component cut $(C_r, V \setminus C_r)$ selects a minimum-weight outgoing edge, which lies in $T$ by (1); deduplicating a subset of a forest yields a forest. For (3), every new component representative $r'$ in $F' = \mathrm{boruvkaRound}\ G\ F$ absorbs its old component $r_1 = \mathrm{compRep}\ F\ r'$ together with the distinct old component $r_2 \ne r_1$ reached by $r_1$'s cheapest outgoing edge; thus each fiber of $\mathrm{compRep}\ F'$ over $\mathrm{compReps}\ F'$ has size at least $2$, giving $2 \cdot \mathrm{numComponents}\ F' \le \mathrm{numComponents}\ F$. For (4), induction on $k$ yields either $\mathrm{numComponents} \le 1$ or $2^k \cdot \mathrm{numComponents} \le n$; since $n < 2^{k+1}$, the component count must be $\le 1$, so the resulting forest is connected, hence a spanning tree contained in $T$, and therefore equal in edge set and weight to $T$.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean~4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean~4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

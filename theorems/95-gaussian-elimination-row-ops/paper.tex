@@ -1,0 +1,57 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Gaussian Elimination: Row-Operation Invariance and Back-Substitution\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of exact rational arithmetic $\mathbb{Q}$, linear systems $Ax = b$, elementary row-operation invariance, and back-substitution for upper-triangular systems (Gauss, 1809). We prove that all three elementary row operations preserve the exact solution set $\{x : Ax = b\}$, and that for any upper-triangular matrix with nonzero diagonal entries, back-substitution computes the unique exact solution.
+\end{abstract}
+
+\section{Introduction}
+Gaussian elimination solves linear systems $Ax = b$ over a field by applying a finite sequence of elementary row operations to reach upper-triangular form, followed by back-substitution. Correctness follows from solution-set invariance of each row operation together with existence and uniqueness of the back-substitution solution.
+
+\section{Formal Model}
+We construct the exact rational field $\mathbb{Q}$ as the quotient of pairs $(\mathrm{num} \in \mathbb{Z}, \mathrm{den} \in \mathbb{N}, \mathrm{den} > 0)$ by cross-multiplication equivalence, proving all field axioms including multiplicative inversion for nonzero rationals. A linear system $(A, b)$ over $\mathbb{Q}^{m \times n} \times \mathbb{Q}^m$ is solved by $x \in \mathbb{Q}^n$ ($\mathrm{Solves}(A, b, x)$) if $\sum_{j=0}^{n-1} A_{ij} x_j = b_i$ for every $i \in \mathrm{Fin}\,m$. We formalize row swapping, nonzero row scaling, adding a scalar multiple of one row to a distinct row, and a structurally recursive bottom-up back-substitution solver $\mathrm{backSubst}(A, b)$.
+
+\section{Main Results}
+
+\begin{theorem}[Elementary Row-Operation Invariance]
+For every $A \in \mathbb{Q}^{m \times n}$, $b \in \mathbb{Q}^m$, and $x \in \mathbb{Q}^n$:
+\begin{enumerate}
+  \item Swapping any two rows $r_1, r_2$ preserves $\mathrm{Solves}(A, b, x)$.
+  \item Scaling any row $r$ by $c \neq 0$ preserves $\mathrm{Solves}(A, b, x)$.
+  \item Replacing row $\mathrm{dst}$ by $\mathrm{row}(\mathrm{dst}) + c \cdot \mathrm{row}(\mathrm{src})$ with $\mathrm{dst} \neq \mathrm{src}$ preserves $\mathrm{Solves}(A, b, x)$.
+\end{enumerate}
+Consequently, any finite sequence of valid elementary row operations preserves the exact solution set $\{x \in \mathbb{Q}^n : \mathrm{Solves}(A, b, x)\}$.
+\end{theorem}
+
+\begin{theorem}[Back-Substitution Correctness and Uniqueness]
+Let $A \in \mathbb{Q}^{n \times n}$ be upper-triangular ($A_{ij} = 0$ whenever $j < i$) with nonzero diagonal ($A_{ii} \neq 0$ for all $i$), and let $b \in \mathbb{Q}^n$. Then $\mathrm{backSubst}(A, b)$ is the unique exact solution to $Ax = b$:
+\[
+  \mathrm{Solves}\bigl(A, b, \mathrm{backSubst}(A, b)\bigr)
+  \qquad\text{and}\qquad
+  \forall x \in \mathbb{Q}^n,\; \mathrm{Solves}(A, b, x) \implies x = \mathrm{backSubst}(A, b).
+\]
+\end{theorem}
+\begin{proof}
+Upper-triangularity decomposes $\langle A_i, x \rangle = A_{ii} x_i + \sum_{j=i+1}^{n-1} A_{ij} x_j$. Induction on the bottom-up loop index $k$ shows that setting $x_i = (b_i - \sum_{j>i} A_{ij} x_j) A_{ii}^{-1}$ satisfies row $i$ without affecting rows $r > i$. Uniqueness follows by backward induction from $i = n - 1$ down to $0$, canceling $A_{ii} \neq 0$ at each coordinate.
+\end{proof}
+
+\begin{theorem}[End-to-End Gaussian Elimination]
+If a finite sequence of valid elementary row operations transforms $(A, b)$ into an upper-triangular system $(U, c)$ with nonzero diagonal entries, then $\mathrm{backSubst}(U, c)$ is the unique exact solution to $Ax = b$.
+\end{theorem}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All row-operation invariance theorems depend only on \texttt{[propext, Quot.sound]}, and the back-substitution and end-to-end theorems depend only on \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

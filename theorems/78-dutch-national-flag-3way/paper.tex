@@ -1,0 +1,47 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Dijkstra's Dutch National Flag (3-Way Partitioning)\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of Edsger W. Dijkstra's Dutch National Flag single-pass 3-way partitioning algorithm (Dijkstra~1976). We formalize the color order $\mathrm{red} \le \mathrm{white} \le \mathrm{blue}$, index-based swapping, the three-pointer state machine (\texttt{dnfStep}, \texttt{dnfLoop}, \texttt{dnfPartition}), and its step counter (\texttt{dnfSteps}), proving loop invariant preservation, exact termination in $n$ steps, 3-way partitioned and sorted output, and exact multiplicity preservation.
+\end{abstract}
+
+\section{Introduction}
+Dijkstra's Dutch National Flag algorithm partitions a sequence of elements drawn from three ordered classes in a single linear pass using three boundary pointers $\mathrm{lo} \le \mathrm{mid} \le \mathrm{hi}$. It is a canonical demonstration of invariant-guided algorithm design and underpins 3-way quicksort.
+
+\section{Formal Model}
+We define $\mathrm{Color} ::= \mathrm{red} \mid \mathrm{white} \mid \mathrm{blue}$ with linear order induced by $\mathrm{rank}(\mathrm{red}) = 0$, $\mathrm{rank}(\mathrm{white}) = 1$, $\mathrm{rank}(\mathrm{blue}) = 2$. A state $(\mathrm{arr}, \mathrm{lo}, \mathrm{mid}, \mathrm{hi})$ begins at $(x, 0, 0, |x|)$. While $\mathrm{mid} < \mathrm{hi}$, \texttt{dnfStep} inspects $\mathrm{arr}[\mathrm{mid}]$: on $\mathrm{red}$ it swaps $\mathrm{lo}$ and $\mathrm{mid}$ and advances both; on $\mathrm{white}$ it advances $\mathrm{mid}$; on $\mathrm{blue}$ it decrements $\mathrm{hi}$ and swaps $\mathrm{mid}$ with $\mathrm{hi}-1$.
+
+\section{Main Results}
+
+\begin{lemma}[Invariant Preservation and Measure]
+The invariant $\mathrm{DNFInv}(x, s)$---stating that $[0,\mathrm{lo})$ are $\mathrm{red}$, $[\mathrm{lo},\mathrm{mid})$ are $\mathrm{white}$, $[\mathrm{hi}, n)$ are $\mathrm{blue}$, and $\mathrm{Perm}(s.\mathrm{arr}, x)$---holds initially and is preserved by \texttt{dnfStep}. Each step reduces $\mathrm{hi} - \mathrm{mid}$ by exactly $1$.
+\end{lemma}
+
+\begin{theorem}[Total Correctness and Exact Step Complexity]
+For every list $x$ of length $n$:
+\begin{enumerate}
+  \item $\mathrm{dnfSteps}(\mathrm{init}(x)) = n$;
+  \item there exist $\mathrm{lo} \le \mathrm{hi} \le n$ partitioning $\mathrm{dnfPartition}(x)$ into $\mathrm{red}$, $\mathrm{white}$, and $\mathrm{blue}$ segments, hence $\mathrm{Sorted}(\mathrm{dnfPartition}(x))$;
+  \item $\mathrm{Perm}(\mathrm{dnfPartition}(x), x)$, i.e., every color count is preserved.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Well-founded induction on $\mathrm{hi} - \mathrm{mid}$ lifts invariant preservation and unit measure decrease to \texttt{dnfLoop} and \texttt{dnfSteps}. Upon termination, $\mathrm{mid} = \mathrm{hi}$, closing the unclassified segment and yielding a 3-way partitioned, sorted permutation of $x$ in exactly $n$ steps.
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

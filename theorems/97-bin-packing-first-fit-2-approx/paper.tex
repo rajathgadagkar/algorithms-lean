@@ -1,0 +1,53 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Bin Packing: Next-Fit and First-Fit 2-Approximation\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the classic 2-approximation guarantees for the Next-Fit and First-Fit online Bin Packing algorithms (Ullman 1971; Johnson 1973). We verify the volume lower bound, adjacent fullness for Next-Fit, pairwise fullness (and hence at most one half-empty bin) for First-Fit, and the resulting $2 \cdot \mathrm{OPT}$ upper bound for both algorithms.
+\end{abstract}
+
+\section{Introduction}
+Given a bin capacity $C > 0$ and a list of items with sizes $0 < s_i \le C$, the Bin Packing problem seeks a partition into the minimum number of bins whose loads do not exceed $C$. Next-Fit places each item into the most recently opened bin if it fits and otherwise opens a new bin; First-Fit places each item into the earliest bin where it fits.
+
+\section{Formal Model}
+A packing is a list of bins $B = [b_1, \dots, b_m]$ with $b_k \in \mathrm{List}\,\mathbb{N}$. A packing is valid if every bin satisfies $\mathrm{sum}(b_k) \le C$ and $\sum_{k=1}^m \mathrm{sum}(b_k) = \sum_{s \in I} s$. A packing is \emph{adjacent-full} if $\mathrm{sum}(b_k) + \mathrm{sum}(b_{k+1}) > C$ for all $1 \le k < m$, and \emph{pairwise-full} if $\mathrm{sum}(b_i) + \mathrm{sum}(b_j) > C$ for all $i < j$.
+
+\section{Main Results}
+
+\begin{lemma}[Volume Lower Bound]
+For every valid bin packing $\mathrm{opt}$ of items $I$ with capacity $C$,
+\[
+  \sum_{s \in I} s \le C \cdot |\mathrm{opt}|.
+\]
+\end{lemma}
+
+\begin{lemma}[Pairing Bound]
+If a non-empty packing $B$ has strictly positive bin loads and is adjacent-full, then $C \cdot \lfloor |B|/2 \rfloor < \sum_{b \in B} \mathrm{sum}(b)$. Consequently, $|B| \le 2 \cdot |\mathrm{opt}|$ for every valid packing $\mathrm{opt}$.
+\end{lemma}
+\begin{proof}
+Two-step structural induction on $B$ pairs consecutive bins (each pair exceeding $C$) while any single remaining bin has strictly positive load. Comparing with $C \cdot |\mathrm{opt}|$ yields $\lfloor |B|/2 \rfloor < |\mathrm{opt}|$, so $|B| \le 2|\mathrm{opt}| - 1 < 2|\mathrm{opt}|$.
+\end{proof}
+
+\begin{theorem}[Next-Fit and First-Fit 2-Approximation]
+For every valid item list $I$ with $0 < s \le C$ and every valid packing $\mathrm{opt}$:
+\begin{enumerate}
+  \item $\mathrm{nextFit}(C, I)$ is valid, adjacent-full, and satisfies $|\mathrm{nextFit}(C, I)| \le 2 \cdot |\mathrm{opt}|$.
+  \item $\mathrm{firstFit}(C, I)$ is valid, pairwise-full (so at most one bin has load $\le \lfloor C/2 \rfloor$), and satisfies $|\mathrm{firstFit}(C, I)| \le 2 \cdot |\mathrm{opt}|$.
+\end{enumerate}
+\end{theorem}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

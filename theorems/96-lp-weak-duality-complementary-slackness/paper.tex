@@ -1,0 +1,55 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Linear Programming: Weak Duality and Complementary Slackness\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of Linear Programming Weak Duality, the Zero-Gap Optimality Certificate, and the Complementary Slackness Theorem (von Neumann 1947; Gale, Kuhn, and Tucker 1951) over exact integer vectors and matrices. All results follow from an exact bilinear decomposition of the duality gap $b^\top y - c^\top x$.
+\end{abstract}
+
+\section{Introduction}
+Linear programming duality pairs a primal maximization problem $\max\{c^\top x : Ax \le b,\, x \ge 0\}$ with a dual minimization problem $\min\{b^\top y : A^\top y \ge c,\, y \ge 0\}$. Weak duality guarantees that every dual-feasible vector upper-bounds every primal-feasible vector, and complementary slackness characterizes when equality holds.
+
+\section{Formal Model}
+For $m, n \in \mathbb{N}$, let $A : \mathrm{Fin}\,m \to \mathrm{Fin}\,n \to \mathbb{Z}$, $b : \mathrm{Fin}\,m \to \mathbb{Z}$, and $c : \mathrm{Fin}\,n \to \mathbb{Z}$. Define $\langle u, v \rangle = \sum_i u_i v_i$, $(Ax)_i = \sum_j A_{ij} x_j$, and $(A^\top y)_j = \sum_i A_{ij} y_i$. A vector $x$ is \emph{primal-feasible} if $Ax \le b$ and $x \ge 0$; a vector $y$ is \emph{dual-feasible} if $A^\top y \ge c$ and $y \ge 0$.
+
+\section{Main Results}
+
+\begin{lemma}[Duality Gap Decomposition]
+For any $A \in \mathbb{Z}^{m \times n}$, $b \in \mathbb{Z}^m$, $c \in \mathbb{Z}^n$, $x \in \mathbb{Z}^n$, and $y \in \mathbb{Z}^m$,
+\[
+  b^\top y - c^\top x = \sum_{i} y_i \bigl(b_i - (Ax)_i\bigr) + \sum_{j} x_j \bigl((A^\top y)_j - c_j\bigr).
+\]
+\end{lemma}
+\begin{proof}
+Expanding each summand and applying double-sum commutation gives $y^\top (Ax) = x^\top (A^\top y)$, which cancels between the two sums.
+\end{proof}
+
+\begin{theorem}[LP Weak Duality and Optimality Certificate]
+For every primal-feasible $x$ and dual-feasible $y$, $c^\top x \le b^\top y$. Moreover, if $c^\top x = b^\top y$, then $x$ is primal-optimal and $y$ is dual-optimal.
+\end{theorem}
+
+\begin{theorem}[Complementary Slackness]
+For every primal-feasible $x$ and dual-feasible $y$, $c^\top x = b^\top y$ if and only if
+\[
+  \forall j,\; x_j \bigl((A^\top y)_j - c_j\bigr) = 0 \qquad\text{and}\qquad \forall i,\; y_i \bigl(b_i - (Ax)_i\bigr) = 0.
+\]
+\end{theorem}
+\begin{proof}
+Under primal and dual feasibility, every term in both sums of the duality gap decomposition is non-negative. A finite sum of non-negative integers equals zero if and only if every summand equals zero.
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

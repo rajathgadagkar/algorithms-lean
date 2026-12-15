@@ -1,0 +1,46 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Tree Euler Tour Flattening and Subtree-Interval Bijection:\\Parenthesis Nesting and Range Equivalence in Lean 4}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained formalization of DFS Euler tour flattening on finite rooted trees (Tarjan--Vishkin 1984) in pure Lean~4 with zero external dependencies. Representing finite rooted trees with unique node identifiers as inductive rose trees $\mathrm{Tree}\ \alpha$, we compute entry and exit timestamps $(\mathrm{tin}, \mathrm{tout})$ and prove that $\mathrm{tin}(u) \le \mathrm{tout}(u)$, that the interval length $\mathrm{tout}(u) - \mathrm{tin}(u) + 1$ equals the subtree size, that any two node intervals are either strictly disjoint or nested, and that $v$ lies in the subtree of $u$ if and only if $[\mathrm{tin}(v), \mathrm{tout}(v)] \subseteq [\mathrm{tin}(u), \mathrm{tout}(u)]$.
+\end{abstract}
+
+\section{Historical Background}
+Tarjan and Vishkin (1984) introduced the Euler tour technique to reduce rooted tree functions to linear list operations. By recording DFS entry and exit timestamps $(\mathrm{tin}(u), \mathrm{tout}(u))$ for each vertex $u$, every subtree maps bijectively onto a contiguous array range, enabling $O(\log n)$ subtree queries and updates via Fenwick or segment trees and $O(1)$ ancestor checks via interval containment.
+
+\section{Definitions}
+\begin{definition}[Rooted Rose Trees and Euler Tour Timestamps]
+A finite rooted tree $t : \mathrm{Tree}\ \alpha$ is inductively defined by $\mathrm{Tree.node}\ v\ \mathrm{cs}$ with preorder node list $t.\mathrm{nodes}$ and size $t.\mathrm{size} = |t.\mathrm{nodes}|$. Assuming unique node identifiers ($t.\mathrm{nodes}.\mathrm{Nodup}$), $\mathrm{eulerTourAux}\ t\ \mathrm{clock}$ assigns the root $v$ entry time $\mathrm{clock}$, recursively traverses its children starting at $\mathrm{clock} + 1$, and assigns exit time $\mathrm{endClock} - 1$. Looking up $u$ in $\mathrm{eulerTour}\ t = (\mathrm{eulerTourAux}\ t\ 0).1$ defines $\mathrm{tin}\ t\ u$ and $\mathrm{tout}\ t\ u$.
+\end{definition}
+
+\section{Main Theorems}
+\begin{theorem}[Euler Tour Bounds, Subtree Size, Parenthesis Nesting, and Subtree-Interval Bijection]
+Let $t : \mathrm{Tree}\ \alpha$ satisfy $t.\mathrm{nodes}.\mathrm{Nodup}$.
+\begin{enumerate}
+  \item \textbf{Entry $\le$ Exit (\texttt{tin\_le\_tout}):} For every $u \in t.\mathrm{nodes}$, $\mathrm{tin}\ t\ u \le \mathrm{tout}\ t\ u$.
+  \item \textbf{Interval Size (\texttt{interval\_size\_eq\_subtree\_size}):} For every subtree $s$ of $t$ with root $u$, $\mathrm{tout}\ t\ u - \mathrm{tin}\ t\ u + 1 = s.\mathrm{size}$.
+  \item \textbf{Parenthesis Nesting (\texttt{euler\_parenthesis\_nesting}):} For all $u, v \in t.\mathrm{nodes}$, the intervals $[\mathrm{tin}\ t\ u, \mathrm{tout}\ t\ u]$ and $[\mathrm{tin}\ t\ v, \mathrm{tout}\ t\ v]$ are either strictly disjoint or nested.
+  \item \textbf{Subtree-Interval Bijection (\texttt{inSubtree\_iff\_interval}, \texttt{inSubtree\_iff\_tin\_in\_range}):} For all $u, v \in t.\mathrm{nodes}$,
+  \[\mathrm{InSubtree}\ t\ u\ v \iff \mathrm{tin}\ t\ u \le \mathrm{tin}\ t\ v \land \mathrm{tout}\ t\ v \le \mathrm{tout}\ t\ u \iff \mathrm{tin}\ t\ u \le \mathrm{tin}\ t\ v \land \mathrm{tin}\ t\ v \le \mathrm{tout}\ t\ u.\]
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Mutual structural induction on $\mathrm{Tree}\ \alpha$ and $\mathrm{List}\ (\mathrm{Tree}\ \alpha)$ establishes that $\mathrm{eulerTourAux}\ t\ \mathrm{clock}$ emits keys in exact preorder $t.\mathrm{nodes}$, terminates at $\mathrm{clock} + t.\mathrm{size}$, and bounds every emitted entry $(u, a, b)$ by $\mathrm{clock} \le a \le b < \mathrm{clock} + t.\mathrm{size}$. Uniqueness of node IDs ensures $\mathrm{lookupInterval}$ returns the unique interval for each node, giving (1). For (3), the root's interval encloses all descendants, while sibling subtrees occupy disjoint clock ranges separated by $\mathrm{clock} + c.\mathrm{size}$. For (2) and (4), mutual induction shows every subtree $s$ of $t$ occupies a contiguous slice $[c_s, c_s + s.\mathrm{size} - 1]$ disjoint from all nodes outside $s$; uniqueness of the subtree rooted at $u$ under $t.\mathrm{nodes}.\mathrm{Nodup}$ completes the biconditional.
+\end{proof}
+
+\section{Lean 4 Verification}
+Verified in \texttt{Theorem.lean} under Lean~4 (\texttt{v4.36.0}) with zero external dependencies, zero warnings, and zero \texttt{sorry}. Only standard Lean~4 core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}) are used.
+
+\end{document}

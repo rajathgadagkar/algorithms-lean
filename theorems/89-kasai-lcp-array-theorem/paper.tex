@@ -1,0 +1,70 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Kasai's LCP Array Theorem: Linear-Time $\mathrm{LCP}[r_{i+1}] \ge \mathrm{LCP}[r_i] - 1$ Bound}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of Kasai's Longest Common Prefix (LCP) array theorem (Kasai et al., 2001). Formalizing strings over $\mathbb{N}$, strict lexicographic order, longest common prefixes, and valid suffix arrays $(\mathrm{SA}, \mathrm{Rank})$, we prove the three-string LCP minimum identity, the LCP range minimum lemma, Kasai's key step inequality $\mathrm{lcpAt}(\mathrm{Rank}(i + 1) - 1) \ge \mathrm{lcpAt}(\mathrm{Rank}(i) - 1) - 1$, and the resulting amortized bound of at most $2n$ character comparisons.
+\end{abstract}
+
+\section{Introduction}
+The suffix array $\mathrm{SA}$ of a string $s$ of length $n$ sorts all $n$ suffixes of $s$ lexicographically. Augmenting $\mathrm{SA}$ with the adjacent Longest Common Prefix array $\mathrm{lcpAt}(r) = \mathrm{lcp}(s[\mathrm{SA}(r)..], s[\mathrm{SA}(r+1)..])$ enables linear-time string indexing and pattern matching. Kasai et al.\ (2001) showed that processing suffixes in text order $i = 0, 1, \dots, n - 1$ allows the LCP value at step $i + 1$ to start from $h - 1$, where $h$ was the LCP computed at step $i$, yielding an $O(n)$ algorithm with at most $2n$ character comparisons.
+
+\section{Definitions}
+\begin{definition}[Suffix Array and Adjacent LCP]
+Let $s \in \mathbb{N}^n$ and write $\mathrm{suffix}(s, i) = s.\mathrm{drop}\,i$. A valid suffix array for $s$ consists of inverse bijections $\mathrm{SA}, \mathrm{Rank} : \mathrm{Fin}\,n \to \mathrm{Fin}\,n$ satisfying $\mathrm{Rank}(\mathrm{SA}(r)) = r$, $\mathrm{SA}(\mathrm{Rank}(i)) = i$, and
+\[
+r_1 < r_2 \implies \mathrm{suffix}(s, \mathrm{SA}(r_1)) <_{\mathrm{lex}} \mathrm{suffix}(s, \mathrm{SA}(r_2)).
+\]
+For $r \in \mathbb{N}$, define $\mathrm{lcpAt}(r) = \mathrm{lcp}(\mathrm{suffix}(s, \mathrm{SA}(r)), \mathrm{suffix}(s, \mathrm{SA}(r + 1)))$ when $r + 1 < n$, and $0$ otherwise.
+\end{definition}
+
+\section{Main Theorems}
+\begin{lemma}[Three-String LCP Identity and Range Minimum Lemma]
+For any strings $u <_{\mathrm{lex}} v <_{\mathrm{lex}} w$, we have $\mathrm{lcp}(u, w) = \min(\mathrm{lcp}(u, v), \mathrm{lcp}(v, w))$. Consequently, for any ranks $a < b$ in a valid suffix array,
+\[
+\mathrm{lcp}\bigl(\mathrm{suffix}(s, \mathrm{SA}(a)),\; \mathrm{suffix}(s, \mathrm{SA}(b))\bigr) = \min_{a \le k < b} \mathrm{lcpAt}(k).
+\]
+\end{lemma}
+\begin{proof}
+The three-string identity follows by structural induction on the derivation of $u <_{\mathrm{lex}} v$. The range minimum lemma then follows by induction on $d = b - a - 1$, splitting $[a, b)$ at $m = b - 1$ and applying the three-string identity to $\mathrm{suffix}(s, \mathrm{SA}(a)) <_{\mathrm{lex}} \mathrm{suffix}(s, \mathrm{SA}(m)) <_{\mathrm{lex}} \mathrm{suffix}(s, \mathrm{SA}(b))$.
+\end{proof}
+
+\begin{theorem}[Kasai's Key Inequality]
+For any text index $i$ with $i + 1 < n$ and $\mathrm{Rank}(i) > 0$,
+\[
+\mathrm{lcpAt}(\mathrm{Rank}(i) - 1) - 1 \le \mathrm{lcpAt}(\mathrm{Rank}(i + 1) - 1).
+\]
+\end{theorem}
+\begin{proof}
+Let $j = \mathrm{SA}(\mathrm{Rank}(i) - 1)$ and $h = \mathrm{lcp}(\mathrm{suffix}(s, j), \mathrm{suffix}(s, i)) = \mathrm{lcpAt}(\mathrm{Rank}(i) - 1)$. If $h \le 1$ then $h - 1 = 0$ and the inequality is trivial. Suppose $h \ge 2$. Since $h \le |\mathrm{suffix}(s, j)| = n - j$, we have $j + 1 < n$. Because $\mathrm{suffix}(s, j) <_{\mathrm{lex}} \mathrm{suffix}(s, i)$ and $h \ge 1$, their first characters coincide; dropping the first character preserves lexicographic order, yielding $\mathrm{suffix}(s, j + 1) <_{\mathrm{lex}} \mathrm{suffix}(s, i + 1)$ and hence $\mathrm{Rank}(j + 1) < \mathrm{Rank}(i + 1)$. Moreover,
+\[
+h - 1 \le \mathrm{lcp}(\mathrm{suffix}(s, j + 1), \mathrm{suffix}(s, i + 1)).
+\]
+Applying Lemma~1 to the interval $[\mathrm{Rank}(j + 1), \mathrm{Rank}(i + 1))$ at $k = \mathrm{Rank}(i + 1) - 1$ yields $h - 1 \le \mathrm{lcpAt}(\mathrm{Rank}(i + 1) - 1)$.
+\end{proof}
+
+\begin{theorem}[Linear-Time $2n$ Comparison Bound]
+Define $\mathrm{kasaiLcp}(i) = \mathrm{lcpAt}(\mathrm{Rank}(i) - 1)$ if $\mathrm{Rank}(i) > 0$ and $0$ otherwise. Let $\mathrm{ext}(0) = \mathrm{kasaiLcp}(0)$ and $\mathrm{ext}(i + 1) = \mathrm{kasaiLcp}(i + 1) - (\mathrm{kasaiLcp}(i) - 1)$. Then
+\[
+\sum_{i=0}^{n-1} \mathrm{ext}(i) \le n \qquad\text{and}\qquad \sum_{i=0}^{n-1} (\mathrm{ext}(i) + 1) \le 2n.
+\]
+\end{theorem}
+\begin{proof}
+By Theorem~1 (and observing that $\mathrm{Rank}(i + 1) = 0$ forces $\mathrm{kasaiLcp}(i) \le 1$), we have $\mathrm{kasaiLcp}(i) - 1 \le \mathrm{kasaiLcp}(i + 1)$ for all $i + 1 < n$. By induction on $k < n$, the telescoping sum satisfies $\sum_{i=0}^{k} \mathrm{ext}(i) \le \mathrm{kasaiLcp}(k) + k$. For $n \ge 1$, setting $k = n - 1$ and noting $\mathrm{kasaiLcp}(n - 1) \le |\mathrm{suffix}(s, n - 1)| = 1$ gives $\sum_{i=0}^{n-1} \mathrm{ext}(i) \le n$, and adding at most one mismatch per step yields $\le 2n$ comparisons.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.KasaiLCP}, with zero external dependencies and only standard Lean core axioms (\texttt{propext}, \texttt{Classical.choice}, \texttt{Quot.sound}).
+
+\end{document}

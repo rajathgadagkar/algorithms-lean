@@ -1,0 +1,67 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{definition}{Definition}
+
+\title{Aho--Corasick Automaton: Failure-Link Longest-Suffix Invariant and Output-Chain Completeness}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained proof and pure Lean~4 formalization of the core correctness theorems for the Aho--Corasick multi-pattern string-matching automaton (1975). Over any alphabet with decidable equality and any finite pattern dictionary $D$, we formalize the prefix-closed trie state set $\mathrm{States}(D)$, the failure link $\mathrm{fail}(u)$ mapping each state to its longest proper suffix in $\mathrm{States}(D)$, and the transition function $\mathrm{step}(q, c)$. We prove that executing the automaton on any text $T$ reaches the unique longest suffix of $T$ in $\mathrm{States}(D)$, and that a pattern $P \in D$ matches at the end of $T$ if and only if $P$ lies on the iterated failure chain starting from the resulting state.
+\end{abstract}
+
+\section{Introduction}
+The Aho--Corasick algorithm locates all occurrences of every pattern in a finite dictionary $D$ within a text $T$ in a single left-to-right pass. It augments the keyword trie of $D$ with failure links that generalize the Knuth--Morris--Pratt border function to multiple patterns. Two invariants govern its correctness: (1) after consuming any text prefix $T$, the automaton occupies the longest suffix of $T$ that is a trie state, and (2) all patterns ending at the current text position are precisely those reachable along the failure-link chain from the current state.
+
+\section{Definitions}
+\begin{definition}[States, Failure Links, and Transitions]
+Let $\alpha$ be a type with decidable equality and $D \subseteq \alpha^*$ a finite list of patterns.
+\begin{itemize}
+    \item $\mathrm{IsState}(D, u)$ holds if $u = []$ or $\exists P \in D$ such that $u$ is a prefix of $P$.
+    \item $\mathrm{longestSuffixState}(D, w)$ is the unique longest suffix of $w$ satisfying $\mathrm{IsState}(D, \cdot)$.
+    \item $\mathrm{fail}(D, []) = []$ and $\mathrm{fail}(D, a :: w) = \mathrm{longestSuffixState}(D, w)$.
+    \item $\mathrm{step}(D, q, c)$ returns $q \mathbin{+\!+} [c]$ if $\mathrm{IsState}(D, q \mathbin{+\!+} [c])$; otherwise it returns $[]$ if $q = []$, and $\mathrm{step}(D, \mathrm{fail}(D, q), c)$ if $q \neq []$.
+    \item $\mathrm{run}(D, T)$ folds $\mathrm{step}(D)$ over $T$ starting from $[]$.
+    \item $\mathrm{InFailChain}(D, q, u)$ holds if $\exists n \in \mathbb{N}$ such that $\mathrm{fail}^n(D, q) = u$.
+\end{itemize}
+\end{definition}
+
+\section{Main Theorems}
+\begin{lemma}[Single-Step Longest-Suffix Preservation]
+For every state $q$ and character $c \in \alpha$,
+\[
+\mathrm{step}(D, q, c) = \mathrm{longestSuffixState}(D, q \mathbin{+\!+} [c]).
+\]
+\end{lemma}
+\begin{proof}
+We proceed by strong induction on $|q|$. If $q \mathbin{+\!+} [c] \in \mathrm{States}(D)$, then $q \mathbin{+\!+} [c]$ is trivially the longest suffix of itself in $\mathrm{States}(D)$. Otherwise, if $q = []$, then $[c] \notin \mathrm{States}(D)$ so both sides equal $[]$. If $q = a :: w$, then by the induction hypothesis $\mathrm{step}(D, \mathrm{fail}(D, q), c) = \mathrm{longestSuffixState}(D, \mathrm{fail}(D, q) \mathbin{+\!+} [c])$. Every non-empty suffix $v = v' \mathbin{+\!+} [c]$ of $(a :: w) \mathbin{+\!+} [c]$ belonging to $\mathrm{States}(D)$ cannot have $v' = a :: w$ (since $q \mathbin{+\!+} [c] \notin \mathrm{States}(D)$), so $v'$ is a suffix of $w$; by prefix-closure of $\mathrm{States}(D)$, $v' \in \mathrm{States}(D)$, whence $v'$ is a suffix of $\mathrm{fail}(D, q) = \mathrm{longestSuffixState}(D, w)$. Therefore $v$ is a suffix of $\mathrm{fail}(D, q) \mathbin{+\!+} [c]$, and antisymmetry of the suffix order yields the equality.
+\end{proof}
+
+\begin{theorem}[Longest-Suffix State Invariant]
+For every text $T \in \alpha^*$, $\mathrm{run}(D, T) = \mathrm{longestSuffixState}(D, T)$. In particular, $\mathrm{run}(D, T) \in \mathrm{States}(D)$, $\mathrm{run}(D, T)$ is a suffix of $T$, and every suffix $v$ of $T$ in $\mathrm{States}(D)$ is a suffix of $\mathrm{run}(D, T)$.
+\end{theorem}
+\begin{proof}
+By structural induction on $T$, we show $\mathrm{foldl}(\mathrm{step}(D), \mathrm{longestSuffixState}(D, P), T) = \mathrm{longestSuffixState}(D, P \mathbin{+\!+} T)$ for all $P$. The inductive step combines Lemma~1 with the identity $\mathrm{longestSuffixState}(D, \mathrm{longestSuffixState}(D, P) \mathbin{+\!+} [c]) = \mathrm{longestSuffixState}(D, P \mathbin{+\!+} [c])$, which follows from prefix-closure of $\mathrm{States}(D)$. Setting $P = []$ gives the result.
+\end{proof}
+
+\begin{theorem}[Fail-Chain Characterization and Output-Chain Completeness]
+For any $u \in \mathrm{States}(D)$ and $q \in \alpha^*$, $\mathrm{InFailChain}(D, q, u)$ holds if and only if $u$ is a suffix of $q$. Consequently, for every dictionary pattern $P \in D$ and text $T \in \alpha^*$,
+\[
+\mathrm{IsSuffix}(P, T) \iff \mathrm{InFailChain}(D, \mathrm{run}(D, T), P).
+\]
+\end{theorem}
+\begin{proof}
+Since each application of $\mathrm{fail}$ produces a suffix, transitivity yields the forward direction of the characterization. Conversely, if $u \in \mathrm{States}(D)$ is a suffix of $q$, we induct on $|q|$: if $u = q$ then $n = 0$; otherwise $u$ is a proper suffix of $q$, so by maximality of $\mathrm{fail}(D, q)$ we have $\mathrm{IsSuffix}(u, \mathrm{fail}(D, q))$ with $|\mathrm{fail}(D, q)| < |q|$, and the induction hypothesis gives $n$ with $\mathrm{fail}^{n+1}(D, q) = u$. Finally, any $P \in D$ belongs to $\mathrm{States}(D)$, so by Theorem~1, $P$ is a suffix of $T$ if and only if $P$ is a suffix of $\mathrm{run}(D, T)$, which holds if and only if $\mathrm{InFailChain}(D, \mathrm{run}(D, T), P)$.
+\end{proof}
+
+\section{Formalization Notes}
+The complete machine-checked proof is implemented in pure Lean~4 (\texttt{v4.36.0}) in \texttt{Theorem.lean} under namespace \texttt{Algorithms.AhoCorasick}, with zero external dependencies and only standard Lean core axioms (\texttt{propext}, \texttt{Quot.sound}).
+
+\end{document}

@@ -1,0 +1,55 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Euler's Totient Theorem, Modular Inverse, and RSA Round-Trip\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the Extended Euclidean Algorithm, existence and uniqueness of modular inverses, Euler's Totient Theorem $a^{\varphi(m)} \equiv 1 \pmod m$, and the full RSA encryption--decryption round-trip identity $(x^e)^d \equiv x \pmod{pq}$ for all natural numbers $x$.
+\end{abstract}
+
+\section{Introduction}
+Euler's totient theorem (1763) generalizes Fermat's Little Theorem to arbitrary composite moduli via the multiplicative structure of the reduced residue system modulo $m$. Together with Bézout's identity for modular inversion and the Chinese Remainder Theorem, it yields the algebraic correctness of RSA public-key encryption (Rivest, Shamir, and Adleman, 1977).
+
+\section{Formal Model}
+We define $\mathrm{egcd}(a, b) \in \mathbb{Z} \times \mathbb{Z}$ by well-founded recursion on $b$ and prove $u a + v b = \gcd(a, b)$. From this we define $\mathrm{modInv}(a, m) \in [0, m)$. The reduced residue list $\mathrm{coprimes}(m)$ filters $\{0, \dots, m-1\}$ to $\{k : 1 \le k < m \land \gcd(k, m) = 1\}$, with Euler's totient $\varphi(m) = |\mathrm{coprimes}(m)|$.
+
+\section{Main Results}
+
+\begin{theorem}[Modular Inverse Existence and Uniqueness]
+For every $m > 1$ and $a \in \mathbb{N}$, there exists $x < m$ with $(a x) \bmod m = 1$ if and only if $\gcd(a, m) = 1$. Whenever $\gcd(a, m) = 1$, $\mathrm{modInv}(a, m)$ is the unique such inverse in $[0, m)$.
+\end{theorem}
+
+\begin{theorem}[Euler's Totient Theorem]
+For every $m > 1$ and $a \in \mathbb{N}$ with $\gcd(a, m) = 1$,
+\[
+  a^{\varphi(m)} \bmod m = 1.
+\]
+\end{theorem}
+\begin{proof}
+Multiplication by $a$ modulo $m$ maps $\mathrm{coprimes}(m)$ injectively into itself without duplicates and preserves list length, so the product of its image equals $P = \prod_{k \in \mathrm{coprimes}(m)} k$. Modulo $m$ this gives $a^{\varphi(m)} P \equiv P \pmod m$; since $\gcd(P, m) = 1$, coprime cancellation yields $a^{\varphi(m)} \equiv 1 \pmod m$.
+\end{proof}
+
+\begin{theorem}[RSA Round-Trip Core]
+Let $p \neq q$ be distinct primes and let $e, d \in \mathbb{N}$ satisfy $(ed) \bmod ((p - 1)(q - 1)) = 1$. Then for every $x \in \mathbb{N}$,
+\[
+  (x^e)^d \bmod (p q) = x \bmod (p q).
+\]
+\end{theorem}
+\begin{proof}
+For each prime $r \in \{p, q\}$, $\varphi(r) = r - 1$. If $r \mid x$, both sides are $0 \bmod r$; if $r \nmid x$, Euler's theorem gives $x^{r-1} \equiv 1 \pmod r$, hence $x^{ed} \equiv x \pmod r$. Since $\gcd(p, q) = 1$, the Chinese Remainder Theorem lifts both congruences to $p q$.
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on the standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]} (with \texttt{modInv\_*} using only \texttt{[propext, Quot.sound]}).
+
+\end{document}

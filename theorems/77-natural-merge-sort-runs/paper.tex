@@ -1,0 +1,46 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Natural Merge Sort and Monotone Run Decomposition\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of Natural Merge Sort (Knuth TAOCP Vol.~3, Peters~2002). We formalize maximal non-decreasing run decomposition (\texttt{splitRuns}), pairwise run merging (\texttt{mergePass}), and iterated merging (\texttt{naturalMergeSort}), proving run nonemptiness, sortedness, flatten identity, maximality, total sorting correctness, and the adaptive best-case bound of at most one run (zero merge passes) on already-sorted inputs.
+\end{abstract}
+
+\section{Introduction}
+Natural Merge Sort adapts to existing order in an input sequence by identifying maximal non-decreasing runs before performing bottom-up pairwise merges. This run-based paradigm forms the core of modern adaptive sorting algorithms such as Timsort.
+
+\section{Formal Model}
+We define $\mathrm{Sorted}(x)$ inductively on adjacent elements and $\mathrm{Perm}(x, y)$ via pointwise multiplicity equality $\forall v,\;\mathrm{count}(v, x) = \mathrm{count}(v, y)$. The run decomposition $\mathrm{splitRuns} : \mathrm{List}\,\mathbb{N} \to \mathrm{List}\,(\mathrm{List}\,\mathbb{N})$ prepends each element $x$ to the leading run of $\mathrm{splitRuns}(xs)$ whenever $x$ is at most its head, and otherwise starts a new singleton run $[x]$. Pairwise merging $\mathrm{mergePass}$ merges consecutive runs in pairs, and $\mathrm{mergeAll}$ iterates $\mathrm{mergePass}$ until at most one run remains.
+
+\section{Main Results}
+
+\begin{lemma}[Monotone Run Decomposition]
+For every list $x$, every run $r \in \mathrm{splitRuns}(x)$ is nonempty and sorted, $\mathrm{flatten}(\mathrm{splitRuns}(x)) = x$, and every adjacent pair of runs $(r_1, r_2)$ satisfies $\mathrm{head}(r_2) < \mathrm{last}(r_1)$.
+\end{lemma}
+
+\begin{theorem}[Total Correctness]
+For every list $x$, $\mathrm{Sorted}(\mathrm{naturalMergeSort}(x))$ and $\mathrm{Perm}(\mathrm{naturalMergeSort}(x), x)$.
+\end{theorem}
+\begin{proof}
+Each call to $\mathrm{mergePass}$ on $\ge 2$ runs strictly reduces the number of runs, guaranteeing termination of $\mathrm{mergeAll}$. Since two-way $\mathrm{merge}$ preserves sortedness and sums element counts, both $\mathrm{mergePass}$ and $\mathrm{mergeAll}$ preserve sortedness and total multiplicities. Combining this with $\mathrm{flatten}(\mathrm{splitRuns}(x)) = x$ yields the result.
+\end{proof}
+
+\begin{theorem}[Adaptive Best-Case]
+If $\mathrm{Sorted}(x)$, then $|\mathrm{splitRuns}(x)| \le 1$ and $\mathrm{mergePassCount}(\mathrm{splitRuns}(x)) = 0$.
+\end{theorem}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend constructively only on \texttt{[propext, Quot.sound]}.
+
+\end{document}

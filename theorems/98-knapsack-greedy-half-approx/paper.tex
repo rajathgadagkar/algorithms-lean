@@ -1,0 +1,58 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{0/1 Knapsack: Modified Greedy $1/2$-Approximation\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the classic modified greedy $1/2$-approximation algorithm for 0/1 Knapsack (Sahni 1975; Ibarra and Kim 1975). Avoiding floating-point arithmetic and division entirely, we express ratio-sortedness via cross-multiplication ($v_i w_j \ge v_j w_i$) and prove that every feasible 0/1 Knapsack solution has total value at most twice the maximum of the greedy prefix value and the best single item value.
+\end{abstract}
+
+\section{Introduction}
+The 0/1 Knapsack problem asks for a maximum-value subset of items with total weight at most a capacity $W$. Although sorting items by decreasing value-to-weight ratio and taking a greedy prefix can fail by an arbitrarily large factor, taking the better of the greedy prefix and the single highest-value item guarantees at least half the optimal value.
+
+\section{Formal Model}
+Each item $x$ has natural-number weight $w_x$ and value $v_x$. A list of items is \emph{valid} for capacity $W$ if $0 < w_x \le W$ for every item $x$, and \emph{ratio-sorted} if $v_i w_j \ge v_j w_i$ whenever item $i$ precedes item $j$. The procedure \texttt{greedySplit} takes items in order until either all items fit or a first overflow item $k$ satisfies $w(\mathrm{pref}) \le W < w(\mathrm{pref}) + w_k$. The modified greedy output is
+\[
+  \mathrm{approxKnapsack}(\mathrm{items}, W) = \max\bigl(v(\mathrm{pref}),\, \max_{x \in \mathrm{items}} v_x\bigr).
+\]
+
+\section{Main Results}
+
+\begin{theorem}[Prefix + Overflow Upper Bound]
+For every ratio-sorted list of valid items and every feasible sublist $S$ with $w(S) \le W$,
+\[
+  v(S) \le \mathrm{greedyPrefixVal}(W, \mathrm{items}) + \mathrm{overflowVal}(W, \mathrm{items}).
+\]
+\end{theorem}
+\begin{proof}
+If all items fit in the greedy prefix, then $v(S) \le v(\mathrm{items}) = \mathrm{greedyPrefixVal}(W, \mathrm{items})$. Otherwise, write $\mathrm{items} = \mathrm{pref} \mathbin{+\!+} (k :: \mathrm{suffix})$ and split $S$ into $S_1 \subseteq \mathrm{pref}$ and $S_2 \subseteq k :: \mathrm{suffix}$, letting $M = \mathrm{pref} \setminus S_1$. From $w(S_1) + w(S_2) \le W < w(S_1) + w(M) + w_k$ we obtain $w(S_2) \le w(M) + w_k$. Summing the cross-multiplied ratio inequalities across $M$ (ratio $\ge v_k/w_k$) and $S_2$ (ratio $\le v_k/w_k$) yields
+\[
+  v(S_2) \cdot w_k \le v_k \cdot w(S_2) \le v_k \cdot (w(M) + w_k) \le (v(M) + v_k) \cdot w_k.
+\]
+Canceling $w_k > 0$ gives $v(S_2) \le v(M) + v_k$, and adding $v(S_1)$ completes the bound.
+\end{proof}
+
+\begin{theorem}[Modified Greedy $1/2$-Approximation]
+For every ratio-sorted list of valid items and every feasible sublist $S$ with $w(S) \le W$,
+\[
+  v(S) \le 2 \cdot \mathrm{approxKnapsack}(\mathrm{items}, W).
+\]
+\end{theorem}
+\begin{proof}
+Immediate from the Prefix + Overflow Upper Bound, since $\mathrm{overflowVal}(W, \mathrm{items}) \le \max_{x \in \mathrm{items}} v_x \le \mathrm{approxKnapsack}(\mathrm{items}, W)$ and $\mathrm{greedyPrefixVal}(W, \mathrm{items}) \le \mathrm{approxKnapsack}(\mathrm{items}, W)$.
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on the constructive Lean axioms \texttt{[propext, Quot.sound]}.
+
+\end{document}

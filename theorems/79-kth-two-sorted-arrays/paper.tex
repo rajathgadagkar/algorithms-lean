@@ -1,0 +1,52 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Binary Search for the $k$-th Element and Median of Two Sorted Arrays\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the logarithmic-time halving algorithm for selecting the $k$-th smallest element and median of two sorted arrays (Shamos~1975; CLRS). We formalize two-way sorted merge (\texttt{merge}), the halving selection algorithm (\texttt{kthTwoSorted}), its median specialization (\texttt{medianTwoSorted}), and its step counter (\texttt{kthSteps}), proving exact agreement with \texttt{(merge A B)[k]?} and the logarithmic bound $\mathrm{kthSteps}(k, A, B) \le 2\lfloor\log_2(k+1)\rfloor + 2$.
+\end{abstract}
+
+\section{Introduction}
+Selecting the $k$-th order statistic of two sorted arrays without linear-time merging is a foundational divide-and-conquer algorithm. At each probe, comparing the $i$-th element of $A$ with the $j$-th element of $B$ (for $i+j \le k+1$) safely discards a prefix of one array, shrinking the target rank geometrically.
+
+\section{Formal Model}
+For sorted lists $A, B : \mathrm{List}\,\mathbb{N}$ and index $k : \mathbb{N}$, \texttt{kthTwoSorted} handles empty arrays and $k=0$ directly; otherwise it sets $\mathrm{step} = \lfloor (k+1)/2 \rfloor$, $i = \min(\mathrm{step}, |A|)$, $j = \min(\mathrm{step}, |B|)$, compares $A[i-1]$ with $B[j-1]$, and drops $i$ elements from $A$ (replacing $k$ by $k-i$) if $A[i-1] \le B[j-1]$, or drops $j$ elements from $B$ otherwise.
+
+\section{Main Results}
+
+\begin{lemma}[Prefix Elimination]
+Suppose $A, B$ are sorted, $1 \le i \le |A|$, $1 \le j \le |B|$, $i+j \le k+1$, and $A[i-1] \le B[j-1]$. Then
+\[
+  (\mathrm{merge}(\mathrm{drop}\,i\,A, B))[k-i]? = (\mathrm{merge}(A, B))[k]?.
+\]
+\end{lemma}
+\begin{proof}
+Let $x = A[i-1]$ and partition $M = \mathrm{merge}(\mathrm{drop}\,i\,A, B)$ into $M_{<x}$ and $M_{\ge x}$. Uniqueness of sorted permutations gives $\mathrm{merge}(A, B) = \mathrm{merge}(\mathrm{take}\,i\,A, M_{<x}) \mathbin{+\!+} M_{\ge x}$ and $M = M_{<x} \mathbin{+\!+} M_{\ge x}$. Since all elements of $\mathrm{drop}\,i\,A$ and $\mathrm{drop}\,(j-1)\,B$ are $\ge x$, we have $|M_{<x}| \le j-1$, so $i + |M_{<x}| \le k$, and both lookups read $M_{\ge x}[k - i - |M_{<x}|]?$.
+\end{proof}
+
+\begin{theorem}[Correctness and Logarithmic Step Bound]
+For all sorted $A, B : \mathrm{List}\,\mathbb{N}$ and $k < |A| + |B|$:
+\begin{enumerate}
+  \item $\mathrm{kthTwoSorted}(k, A, B) = (\mathrm{merge}(A, B))[k]?$, and when $|A|+|B|>0$, $\mathrm{medianTwoSorted}(A, B) = (\mathrm{merge}(A, B))[\lfloor(|A|+|B|-1)/2\rfloor]?$;
+  \item $\mathrm{kthSteps}(k, A, B) \le 2\,\mathrm{log2}(k+1) + 2$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Part~(1) follows by well-founded induction on $k + |A| + |B|$ using the Prefix Elimination Lemma and commutativity of \texttt{merge}. For part~(2), every two non-terminating steps reduce $k+1$ to at most $\lfloor (k+1)/2 \rfloor$, decreasing $\mathrm{log2}(k+1)$ by at least $1$.
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on standard Lean axioms (\texttt{[propext, Classical.choice, Quot.sound]} for correctness and \texttt{[propext, Quot.sound]} for the step bound).
+
+\end{document}

@@ -1,0 +1,46 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Sliding Window Maximum via Monotonic Deque\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of the linear-time sliding window maximum algorithm using a monotonic decreasing index deque (Gil--Werman~1993). We formalize the sliding window maximum specification (\texttt{windowMax}), front expiration and back dominance pops (\texttt{popFrontExpired}, \texttt{popBackLE}), and an explicit push/pop operation counter, proving the complete deque invariant, exact window maximum at the deque front, and the amortized potential identity $\mathrm{totalOps} + |\mathrm{dq}| = 2n$ yielding $\mathrm{totalOps} \le 2n$.
+\end{abstract}
+
+\section{Introduction}
+Given a sequence $a : \mathbb{N} \to \mathbb{N}$ and window width $k \ge 1$, the sliding window maximum problem asks for $\max_{j \in [\mathrm{lo}_k(i),\, i]} a(j)$ at each position $i$, where $\mathrm{lo}_k(i) = \max(0, i+1-k)$. Maintaining a deque of candidate indices whose values strictly decrease achieves $O(n)$ total operations across $n$ positions, independent of $k$.
+
+\section{Formal Model}
+A state $(\mathrm{dq}, \mathrm{totalOps})$ starts at $([], 0)$. At index $i$, \texttt{stepDeque} pops all front indices $< \mathrm{lo}_k(i)$, pops all back indices $j$ with $a(j) \le a(i)$, pushes $i$ onto the back, and increments $\mathrm{totalOps}$ by the number of pops plus $1$. Iterating over $0, \dots, n-1$ yields \texttt{runDeque}.
+
+\section{Main Results}
+
+\begin{lemma}[Monotonic Deque Invariant]
+For every $n \in \mathbb{N}$ and $k \ge 1$, the deque $\mathrm{dq}$ after step $n$ is nonempty, contains only indices in $[\mathrm{lo}_k(n), n]$, has strictly increasing indices and strictly decreasing $a$-values, and dominates every window index: for all $j \in [\mathrm{lo}_k(n), n]$ there exists $d \in \mathrm{dq}$ with $j \le d$ and $a(j) \le a(d)$.
+\end{lemma}
+
+\begin{theorem}[Exact Window Maximum and Linear Complexity]
+For every $a : \mathbb{N} \to \mathbb{N}$, $k \ge 1$, and $i, n \in \mathbb{N}$:
+\begin{enumerate}
+  \item There exist $m, \mathrm{rest}$ such that $(\mathrm{runDeque}\,a\,k\,(i+1)).\mathrm{dq} = m :: \mathrm{rest}$ and $a(m) = \mathrm{windowMax}(a, k, i)$.
+  \item $(\mathrm{runDeque}\,a\,k\,n).\mathrm{totalOps} + |(\mathrm{runDeque}\,a\,k\,n).\mathrm{dq}| = 2n$, and hence $(\mathrm{runDeque}\,a\,k\,n).\mathrm{totalOps} \le 2n$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+For~(1), strict value anti-monotonicity implies $a(d) \le a(m)$ for every $d \in \mathrm{dq}$; combined with dominance, $a(m)$ bounds all $a(j)$ for $j \in [\mathrm{lo}_k(i), i]$, and $m$ lies in the window. For~(2), each step pops $p_1 + p_2$ elements and pushes $1$, preserving the potential $\Phi = \mathrm{totalOps} + |\mathrm{dq}|$ with increment $+2$ per step.
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on standard Lean axioms \texttt{[propext, Classical.choice, Quot.sound]}.
+
+\end{document}

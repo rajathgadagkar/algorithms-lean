@@ -1,0 +1,54 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Shellsort: $h$-Sorted Invariance and Total Correctness\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of Shellsort (Shell~1959) and the Pratt--Knuth $h$-sorted invariance theorem (Pratt~1971, Knuth TAOCP Vol.~3 Theorem~5.2.1K). We prove that $h$-gapped insertion sort yields an $h$-sorted permutation, preserves any pre-existing $k$-sortedness, and produces a fully sorted permutation for any gap sequence ending in~$1$.
+\end{abstract}
+
+\section{Introduction}
+Shellsort sorts a sequence $x_0, \dots, x_{n-1}$ by executing a sequence of $h$-sorting passes for chosen gaps $h$. Each $h$-sort partitions the indices into $h$ residue classes modulo $h$ and sorts each class independently by insertion sort. The central structural property of Shellsort is the Pratt--Knuth invariance theorem: $h$-sorting a $k$-sorted array never destroys $k$-sortedness.
+
+\section{Formal Model}
+For a list $x : \mathrm{List}\,\mathbb{N}$ of length $n$ and gap $h \in \mathbb{N}$:
+\begin{definition}
+$x$ is \emph{$h$-sorted}, written $\mathrm{HSorted}(h, x)$, if $x[i] \le x[i + h]$ for all $i$ with $i + h < n$. It is \emph{sorted}, written $\mathrm{Sorted}(x)$, if $\mathrm{HSorted}(1, x)$. Two lists $x, y$ satisfy $\mathrm{Perm}(x, y)$ if every $v \in \mathbb{N}$ has the same multiplicity in $x$ and $y$.
+\end{definition}
+For $h > 0$, $\mathrm{extractClass}(h, m, x)$ collects the subsequence at indices $m + jh < n$, and $\mathrm{hSort}(h, x)$ writes back the insertion-sorted residue classes at their corresponding positions. For a list of gaps $G$, $\mathrm{shellSort}(G, x)$ folds $\mathrm{hSort}$ left-to-right over $G$.
+
+\section{Main Results}
+
+\begin{lemma}[Single-Pass Correctness]
+For every $h > 0$ and list $x$, $\mathrm{HSorted}(h, \mathrm{hSort}(h, x))$ and $\mathrm{Perm}(\mathrm{hSort}(h, x), x)$.
+\end{lemma}
+
+\begin{theorem}[Pratt--Knuth Invariance]
+For all $h, k \in \mathbb{N}$ and every list $x$, if $\mathrm{HSorted}(k, x)$ then $\mathrm{HSorted}(k, \mathrm{hSort}(h, x))$.
+\end{theorem}
+\begin{proof}
+Fix $h > 0$ and $i$ with $i + k < n$. Let $A = \mathrm{extractClass}(h, i \bmod h, x)$, $B = \mathrm{extractClass}(h, (i+k) \bmod h, x)$, $r = \lfloor i / h \rfloor$, and $c = \lfloor (i \bmod h + k)/h \rfloor$, so $\lfloor (i + k)/h \rfloor = r + c$. Set $v = (\mathrm{sort}\,B)[r + c]$ and let $\mathrm{countLE}(v, L)$ count elements of $L$ that are $\le v$. Because $\mathrm{sort}\,B$ is sorted,
+\[
+  r + c + 1 \le \mathrm{countLE}(v, \mathrm{sort}\,B) = \mathrm{countLE}(v, B) \le c + \mathrm{countLE}(v, B.\mathrm{drop}\,c).
+\]
+Since $x$ is $k$-sorted, $A[t] \le (B.\mathrm{drop}\,c)[t]$ for every valid index $t$, giving $\mathrm{countLE}(v, B.\mathrm{drop}\,c) \le \mathrm{countLE}(v, A) = \mathrm{countLE}(v, \mathrm{sort}\,A)$. Thus $r + 1 \le \mathrm{countLE}(v, \mathrm{sort}\,A)$, which implies $(\mathrm{sort}\,A)[r] \le v$.
+\end{proof}
+
+\begin{theorem}[Shellsort Total Correctness]
+For any gap sequence $G$ ending in $1$ and any list $x$, $\mathrm{Sorted}(\mathrm{shellSort}(G, x))$ and $\mathrm{Perm}(\mathrm{shellSort}(G, x), x)$.
+\end{theorem}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems rely only on standard Lean~4 axioms.
+
+\end{document}

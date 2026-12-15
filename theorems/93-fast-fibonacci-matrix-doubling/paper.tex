@@ -1,0 +1,58 @@
+\documentclass[11pt]{article}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{definition}[theorem]{Definition}
+
+\title{Fast Matrix Exponentiation and Fast-Doubling Fibonacci\\A Pure Lean 4 Formalization}
+\author{Rajath Gadagkar}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present a self-contained, machine-checked formalization in pure Lean~4 (zero external dependencies) of binary $2 \times 2$ matrix exponentiation, the Fibonacci $Q$-matrix theorem, Cassini's determinant identity $F_{n+2} F_n - F_{n+1}^2 = (-1)^{n+1}$, and Dijkstra's $O(\log n)$ fast-doubling Fibonacci algorithm with an exact recursive step bound.
+\end{abstract}
+
+\section{Introduction}
+Representing the Fibonacci recurrence via the $2 \times 2$ matrix $Q = \begin{pmatrix} 1 & 1 \\ 1 & 0 \end{pmatrix}$ enables logarithmic-time computation of $F_n$ by binary exponentiation and yields Cassini's identity immediately from multiplicativity of the determinant. Extracting the resulting doubling formulas directly produces Dijkstra's fast-doubling algorithm (1978).
+
+\section{Formal Model}
+We define $2 \times 2$ integer matrices $\mathrm{Mat2}$ with multiplication, determinant $\det(M) = a_{00} a_{11} - a_{01} a_{10}$, linear power $\mathrm{matPow}(M, n)$, and binary exponentiation $\mathrm{matPowFast}(M, n)$. Alongside the standard Fibonacci sequence $F_n$, we define Dijkstra's $\mathrm{fastFib}(n)$ returning $(F_n, F_{n+1})$, its step counter $\mathrm{fastFibSteps}(n)$, and the binary bit-length $\mathrm{bitLength}(n)$.
+
+\section{Main Results}
+
+\begin{theorem}[Binary Matrix Exponentiation and Q-Matrix Theorem]
+For every $M \in \mathbb{Z}^{2 \times 2}$ and $n \in \mathbb{N}$, $\mathrm{matPowFast}(M, n) = \mathrm{matPow}(M, n)$, and for $Q = \begin{pmatrix} 1 & 1 \\ 1 & 0 \end{pmatrix}$,
+\[
+  Q^{n+1} = \begin{pmatrix} F_{n+2} & F_{n+1} \\ F_{n+1} & F_n \end{pmatrix}.
+\]
+\end{theorem}
+
+\begin{theorem}[Cassini's Identity]
+For every $n \in \mathbb{N}$,
+\[
+  F_{n+2} F_n - F_{n+1}^2 = (-1)^{n+1}.
+\]
+\end{theorem}
+\begin{proof}
+Since $\det(MN) = \det(M)\det(N)$, we have $\det(Q^{n+1}) = (\det Q)^{n+1} = (-1)^{n+1}$, and taking the determinant of the $Q$-matrix representation gives $F_{n+2} F_n - F_{n+1}^2$.
+\end{proof}
+
+\begin{theorem}[Fast-Doubling Correctness and $O(\log n)$ Step Bound]
+For every $n \in \mathbb{N}$,
+\[
+  \mathrm{fastFib}(n) = (F_n, F_{n+1}) \qquad\text{and}\qquad \mathrm{fastFibSteps}(n) \le \mathrm{bitLength}(n) + 1.
+\]
+\end{theorem}
+\begin{proof}
+From the Fibonacci addition identity $F_{m+n+1} = F_{m+1} F_{n+1} + F_m F_n$, we derive $F_{2k} = F_k (2 F_{k+1} - F_k)$ and $F_{2k+1} = F_k^2 + F_{k+1}^2$. Well-founded induction on $n$ verifies both the output pair and the exact step count $\mathrm{fastFibSteps}(n) = \mathrm{bitLength}(n) + 1$.
+\end{proof}
+
+\section{Formal Verification}
+Verified in \texttt{Theorem.lean} under Lean~4.36.0 with zero external dependencies, zero warnings, and zero \texttt{sorry}. All main theorems depend only on the constructive Lean axioms \texttt{[propext, Quot.sound]}.
+
+\end{document}
