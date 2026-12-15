@@ -34,7 +34,7 @@ Then:
 |---|---|
 | Finite undirected simple graph | `SimpleGraph` |
 | Vertex cover, matching, maximal matching | `IsVertexCover`, `IsMatching`, `IsMaximalMatching`, `endpoints` |
-| Matching lower bound (`|M| ≤ |C|`) | `matching_le_hitting_set`, `matching_le_vertex_cover` |
+| Matching lower bound ($\lvert M \rvert \le \lvert C \rvert$) | `matching_le_hitting_set`, `matching_le_vertex_cover` |
 | Feasibility of maximal matching endpoints | `maximal_matching_endpoints_is_vertex_cover` |
 | 2-Approximation guarantee | `endpoints_length`, `maximal_matching_two_approx` |
 | Constructive greedy 2-approximation | `greedyMaximalMatching`, `greedyMaximalMatching_is_maximal`, `approxVertexCover`, `approxVertexCover_correct` |

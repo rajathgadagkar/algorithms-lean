@@ -1,4 +1,5 @@
 \documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb,amsthm}
 \usepackage{hyperref}
 
@@ -10,6 +11,7 @@
 \author{Rajath Gadagkar}
 \date{December 2026}
 
+\sloppy
 \begin{document}
 \maketitle
 
@@ -18,7 +20,7 @@ We present a self-contained, machine-checked formalization in pure Lean~4 (zero 
 \end{abstract}
 
 \section{Introduction}
-Euler's totient theorem (1763) generalizes Fermat's Little Theorem to arbitrary composite moduli via the multiplicative structure of the reduced residue system modulo $m$. Together with Bézout's identity for modular inversion and the Chinese Remainder Theorem, it yields the algebraic correctness of RSA public-key encryption (Rivest, Shamir, and Adleman, 1977).
+Euler's totient theorem (1763) generalizes Fermat's Little Theorem to arbitrary composite moduli via the multiplicative structure of the reduced residue system modulo $m$. Together with B\'ezout's identity for modular inversion and the Chinese Remainder Theorem, it yields the algebraic correctness of RSA public-key encryption (Rivest, Shamir, and Adleman, 1977).
 
 \section{Formal Model}
 We define $\mathrm{egcd}(a, b) \in \mathbb{Z} \times \mathbb{Z}$ by well-founded recursion on $b$ and prove $u a + v b = \gcd(a, b)$. From this we define $\mathrm{modInv}(a, m) \in [0, m)$. The reduced residue list $\mathrm{coprimes}(m)$ filters $\{0, \dots, m-1\}$ to $\{k : 1 \le k < m \land \gcd(k, m) = 1\}$, with Euler's totient $\varphi(m) = |\mathrm{coprimes}(m)|$.

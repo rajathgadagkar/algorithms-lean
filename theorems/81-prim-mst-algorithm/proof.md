@@ -40,7 +40,7 @@ Let $G : \mathrm{List}\ (\mathrm{Edge}\ n)$ be a connected weighted undirected g
 | Acyclic forest, spanning tree, MST predicates | `Algorithms.PrimMSTAlgorithm.IsForest`, `Algorithms.PrimMSTAlgorithm.IsSpanningTree`, `Algorithms.PrimMSTAlgorithm.IsMST` |
 | Forest cut-exchange & spanning tree swap | `Algorithms.PrimMSTAlgorithm.forest_cut_edge_exists`, `Algorithms.PrimMSTAlgorithm.spanningTree_exchange` |
 | Prim state, greedy step, loop, and MST algorithm | `Algorithms.PrimMSTAlgorithm.PrimState`, `Algorithms.PrimMSTAlgorithm.primStep`, `Algorithms.PrimMSTAlgorithm.primLoop`, `Algorithms.PrimMSTAlgorithm.primMST` |
-| Tree-growing invariant ($|S| = k + 1$, acyclic tree spanning $S$) | `Algorithms.PrimMSTAlgorithm.primLoop_invariant` |
+| Tree-growing invariant ($\lvert S \rvert = k + 1$, acyclic tree spanning $S$) | `Algorithms.PrimMSTAlgorithm.primLoop_invariant` |
 | Safe-edge invariant ($E_k \subseteq T^*$ for some MST $T^*$) | `Algorithms.PrimMSTAlgorithm.primLoop_safe_mst` |
 | Spanning tree correctness after $n - 1$ steps | `Algorithms.PrimMSTAlgorithm.primMST_isSpanningTree` |
 | End-to-end MST optimality | `Algorithms.PrimMSTAlgorithm.primMST_optimal`, `Algorithms.PrimMSTAlgorithm.primMST_isMST` |

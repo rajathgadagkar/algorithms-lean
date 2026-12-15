@@ -37,6 +37,6 @@ Let $G = (\mathrm{Fin}\ n, \mathrm{adj})$ be a finite undirected simple graph (`
 | Matching & cardinality handshaking identity | `Algorithms.BergeAugmentingPathMatching.Matching`, `Matching.matchedCount_eq_two_mul_size` |
 | $M$-augmenting path predicate | `Algorithms.BergeAugmentingPathMatching.IsAugmentingPath` |
 | Symmetric-difference augmentation | `Algorithms.BergeAugmentingPathMatching.augment` |
-| Augmentation size increase ($|M| + 1$) | `Algorithms.BergeAugmentingPathMatching.augment_size` |
+| Augmentation size increase ($\lvert M \rvert + 1$) | `Algorithms.BergeAugmentingPathMatching.augment_size` |
 | Symmetric-difference augmenting path existence | `Algorithms.BergeAugmentingPathMatching.exists_augmenting_path_of_lt` |
 | Berge's Augmenting Path Theorem | `Algorithms.BergeAugmentingPathMatching.berge_theorem` |
